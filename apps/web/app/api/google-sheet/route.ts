@@ -8,6 +8,7 @@ import {
   GOOGLE_SHEETS_REDIRECT_URL,
 } from "@/lib/constants";
 import { hasUserEnvironmentAccess } from "@/lib/environment/auth";
+import { createGoogleSheetsState } from "@/lib/googleSheet/state";
 import { authOptions } from "@/modules/auth/lib/authOptions";
 
 const scopes = [
@@ -44,7 +45,7 @@ export const GET = async (req: NextRequest) => {
     access_type: "offline",
     scope: scopes,
     prompt: "consent",
-    state: environmentId!,
+    state: createGoogleSheetsState(environmentId, session.user.id),
   });
 
   return responses.successResponse({ authUrl });
