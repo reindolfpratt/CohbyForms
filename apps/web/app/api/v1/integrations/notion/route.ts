@@ -8,6 +8,7 @@ import {
   NOTION_REDIRECT_URI,
 } from "@/lib/constants";
 import { hasUserEnvironmentAccess } from "@/lib/environment/auth";
+import { createOAuthState } from "@/lib/integration/oauth-state";
 
 export const GET = withV1ApiWrapper({
   handler: async ({
@@ -53,8 +54,9 @@ export const GET = withV1ApiWrapper({
         response: responses.internalServerErrorResponse("Notion auth url is missing"),
       };
 
+    const state = createOAuthState("notion", environmentId, authentication.user.id);
     return {
-      response: responses.successResponse({ authUrl: `${auth_url}&state=${environmentId}` }),
+      response: responses.successResponse({ authUrl: `${auth_url}&state=${state}` }),
     };
   },
 });

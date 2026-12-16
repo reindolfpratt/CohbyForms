@@ -1,14 +1,13 @@
 import { google } from "googleapis";
 import { getServerSession } from "next-auth";
 import { responses } from "@/app/lib/api/response";
-import { checkConnectedAppAccess } from "@/lib/connected-apps/access";
 import {
   GOOGLE_SHEETS_CLIENT_ID,
   GOOGLE_SHEETS_CLIENT_SECRET,
   GOOGLE_SHEETS_REDIRECT_URL,
   WEBAPP_URL,
 } from "@/lib/constants";
-import { verifyGoogleSheetsState } from "@/lib/googleSheet/state";
+import { verifyOAuthState } from "@/lib/integration/oauth-state";
 import { createOrUpdateIntegration } from "@/lib/integration/service";
 import { authOptions } from "@/modules/auth/lib/authOptions";
 
@@ -22,16 +21,9 @@ export const GET = async (req: Request) => {
     return responses.notAuthenticatedResponse();
   }
 
-  const environmentId = verifyGoogleSheetsState(queryParams.get("state") ?? "", session.user.id);
+  const environmentId = await verifyOAuthState("googleSheets", queryParams.get("state"), session.user.id);
   if (!environmentId) {
     return responses.badRequestResponse("This link is invalid or has expired. Please connect again.");
-  }
-
-  // The user may have lost access since starting the connection
-  try {
-    await checkConnectedAppAccess(session.user.id, environmentId);
-  } catch {
-    return responses.unauthorizedResponse();
   }
 
   const pageUrl = `${WEBAPP_URL}/environments/${environmentId}/workspace/integrations/google-sheets`;

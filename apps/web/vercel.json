@@ -1,9 +1,4 @@
 {
-  "git": {
-    "deploymentEnabled": {
-      "feat/composio-integrations": false
-    }
-  },
   "functions": {
     "app/api/(internal)/pipeline/route.ts": {
       "maxDuration": 60,

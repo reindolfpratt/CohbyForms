@@ -1,7 +1,7 @@
 import { getServerSession } from "next-auth";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { checkConnectedAppAccess } from "@/lib/connected-apps/access";
-import { createGoogleSheetsState } from "@/lib/googleSheet/state";
+import { createOAuthState } from "@/lib/integration/oauth-state";
 import { createOrUpdateIntegration } from "@/lib/integration/service";
 import { GET } from "./route";
 
@@ -31,7 +31,7 @@ vi.mock("googleapis", () => ({
 const pageUrl = "https://forms.test/environments/env1/workspace/integrations/google-sheets";
 const callback = (params: Record<string, string>) =>
   GET(new Request(`https://forms.test/api/google-sheet/callback?${new URLSearchParams(params).toString()}`));
-const state = createGoogleSheetsState("env1", "user1");
+const state = createOAuthState("googleSheets", "env1", "user1");
 
 describe("google sheets callback", () => {
   beforeEach(() => {
@@ -56,7 +56,7 @@ describe("google sheets callback", () => {
     expect((await callback({ code: "c", state })).status).toBe(400);
 
     vi.mocked(checkConnectedAppAccess).mockRejectedValueOnce(new Error("Not authorized"));
-    expect((await callback({ code: "c", state })).status).toBe(401);
+    expect((await callback({ code: "c", state })).status).toBe(400);
 
     vi.mocked(getServerSession).mockResolvedValueOnce(null);
     expect((await callback({ code: "c", state })).status).toBe(401);
