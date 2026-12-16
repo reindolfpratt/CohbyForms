@@ -35,6 +35,18 @@ export const getIntegrationDetails = (integrationType: TIntegrationType, t: TFun
         connectButtonLabel: t("environments.integrations.salesforce.connect_with_salesforce"),
         notConfiguredText: t("environments.integrations.salesforce.salesforce_integration_is_not_configured"),
       };
+    case "hubspot":
+      return {
+        text: t("environments.integrations.hubspot.hubspot_integration_description"),
+        connectButtonLabel: t("environments.integrations.hubspot.connect_with_hubspot"),
+        notConfiguredText: t("environments.integrations.hubspot.hubspot_integration_is_not_configured"),
+      };
+    case "zoho":
+      return {
+        text: t("environments.integrations.zoho.zoho_integration_description"),
+        connectButtonLabel: t("environments.integrations.zoho.connect_with_zoho"),
+        notConfiguredText: t("environments.integrations.zoho.zoho_integration_is_not_configured"),
+      };
     case "n8n":
       return {
         text: t("environments.integrations.n8n.n8n_integration_description"),

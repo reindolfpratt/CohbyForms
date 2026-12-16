@@ -8,6 +8,7 @@ import { sendTelemetryEvents } from "@/app/api/(internal)/pipeline/lib/telemetry
 import { ZPipelineInput } from "@/app/api/(internal)/pipeline/types/pipelines";
 import { responses } from "@/app/lib/api/response";
 import { transformErrorToDetails } from "@/app/lib/api/validator";
+import { deliverToConnectedApps } from "@/lib/connected-apps/delivery";
 import { CRON_SECRET } from "@/lib/constants";
 import { generateStandardWebhookSignature } from "@/lib/crypto";
 import { getIntegrations } from "@/lib/integration/service";
@@ -144,6 +145,9 @@ export const POST = async (request: Request) => {
       getResponseCountBySurveyId(surveyId),
     ]);
 
+    // Runs alongside everything below, so that a slow CRM doesn't hold up the emails
+    const connectedAppsPromise = deliverToConnectedApps(integrations, response, survey);
+
     if (integrations.length > 0) {
       await handleIntegrations(integrations, inputValidation.data, survey);
     }
@@ -262,7 +266,7 @@ export const POST = async (request: Request) => {
     }
 
     // Await webhook and email promises with allSettled to prevent early rejection
-    const results = await Promise.allSettled([...webhookPromises, ...emailPromises]);
+    const results = await Promise.allSettled([...webhookPromises, ...emailPromises, connectedAppsPromise]);
     results.forEach((result) => {
       if (result.status === "rejected") {
         logger.error({ error: result.reason, url: request.url }, "Promise rejected");

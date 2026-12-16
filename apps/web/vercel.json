@@ -1,5 +1,14 @@
 {
+  "git": {
+    "deploymentEnabled": {
+      "feat/composio-integrations": false
+    }
+  },
   "functions": {
+    "app/api/(internal)/pipeline/route.ts": {
+      "maxDuration": 60,
+      "memory": 512
+    },
     "app/**/*.ts": {
       "maxDuration": 10,
       "memory": 512

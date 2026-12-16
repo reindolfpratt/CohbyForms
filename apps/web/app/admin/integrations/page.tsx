@@ -26,6 +26,8 @@ export default async function AdminIntegrationsPage() {
     "airtable",
     "slack",
     "salesforce",
+    "hubspot",
+    "zoho",
     "zapier",
     "n8n",
     "make",

@@ -8,6 +8,7 @@ export const env = createEnv({
    */
   server: {
     AIRTABLE_CLIENT_ID: z.string().optional(),
+    COMPOSIO_API_KEY: z.string().optional(),
     AZUREAD_CLIENT_ID: z.string().optional(),
     AZUREAD_CLIENT_SECRET: z.string().optional(),
     AZUREAD_TENANT_ID: z.string().optional(),
@@ -84,8 +85,6 @@ export const env = createEnv({
     SMTP_PASSWORD: z.string().min(1).optional(),
     SMTP_AUTHENTICATED: z.enum(["1", "0"]).optional(),
     SMTP_REJECT_UNAUTHORIZED_TLS: z.enum(["1", "0"]).optional(),
-    SALESFORCE_CLIENT_ID: z.string().optional(),
-    SALESFORCE_CLIENT_SECRET: z.string().optional(),
     STRIPE_SECRET_KEY: z.string().optional(),
     STRIPE_WEBHOOK_SECRET: z.string().optional(),
     PUBLIC_URL: z
@@ -139,6 +138,7 @@ export const env = createEnv({
    */
   runtimeEnv: {
     AIRTABLE_CLIENT_ID: process.env.AIRTABLE_CLIENT_ID,
+    COMPOSIO_API_KEY: process.env.COMPOSIO_API_KEY,
     AZUREAD_CLIENT_ID: process.env.AZUREAD_CLIENT_ID,
     AZUREAD_CLIENT_SECRET: process.env.AZUREAD_CLIENT_SECRET,
     AZUREAD_TENANT_ID: process.env.AZUREAD_TENANT_ID,
@@ -203,8 +203,6 @@ export const env = createEnv({
     SMTP_SECURE_ENABLED: process.env.SMTP_SECURE_ENABLED,
     SMTP_USER: process.env.SMTP_USER,
     SMTP_REJECT_UNAUTHORIZED_TLS: process.env.SMTP_REJECT_UNAUTHORIZED_TLS,
-    SALESFORCE_CLIENT_ID: process.env.SALESFORCE_CLIENT_ID,
-    SALESFORCE_CLIENT_SECRET: process.env.SALESFORCE_CLIENT_SECRET,
     SMTP_AUTHENTICATED: process.env.SMTP_AUTHENTICATED,
     STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY,
     STRIPE_WEBHOOK_SECRET: process.env.STRIPE_WEBHOOK_SECRET,

@@ -8,6 +8,7 @@ import { getWebhookCountBySource } from "@/app/(app)/environments/[environmentId
 import ActivePiecesLogo from "@/images/activepieces.webp";
 import AirtableLogo from "@/images/airtableLogo.svg";
 import GoogleSheetsLogo from "@/images/googleSheetsLogo.png";
+import HubspotLogo from "@/images/hubspot-logo.svg";
 import JsLogo from "@/images/jslogo.png";
 import MakeLogo from "@/images/make-small.png";
 import n8nLogo from "@/images/n8n.png";
@@ -16,6 +17,8 @@ import SalesforceLogo from "@/images/salesforce-logo.svg";
 import SlackLogo from "@/images/slacklogo.png";
 import WebhookLogo from "@/images/webhook.png";
 import ZapierLogo from "@/images/zapier-small.png";
+import ZohoLogo from "@/images/zoho-logo.svg";
+import { isConnectedAppIntegration } from "@/lib/connected-apps/service";
 import { getIntegrations } from "@/lib/integration/service";
 import { getTranslate } from "@/lingodotdev/server";
 import { authOptions } from "@/modules/auth/lib/authOptions";
@@ -226,20 +229,43 @@ const Page = async (props) => {
       statusText: getStatusText(activePiecesWebhookCount, t, t("common.integration")),
       disabled: isReadOnly,
     },
-    {
-      connectHref: `/environments/${params.environmentId}/workspace/integrations/salesforce`,
-      connectText: `${isIntegrationConnected("salesforce") ? t("common.manage") : t("common.connect")}`,
-      connectNewTab: false,
-      docsHref: "https://developer.salesforce.com/docs",
-      docsText: t("common.docs"),
-      docsNewTab: true,
-      label: "Salesforce",
-      description: "Sync your form responses to Salesforce Objects.",
-      icon: <Image src={SalesforceLogo} alt="Salesforce Logo" />,
-      connected: isIntegrationConnected("salesforce"),
-      statusText: isIntegrationConnected("salesforce") ? t("common.connected") : t("common.not_connected"),
-      disabled: isReadOnly,
-    },
+    ...[
+      {
+        type: "salesforce" as const,
+        label: "Salesforce",
+        docsHref: "https://developer.salesforce.com/docs",
+        description: t("environments.integrations.salesforce.salesforce_integration_description"),
+        icon: <Image src={SalesforceLogo} alt="" />,
+      },
+      {
+        type: "hubspot" as const,
+        label: "HubSpot",
+        docsHref: "https://developers.hubspot.com/docs",
+        description: t("environments.integrations.hubspot.hubspot_integration_description"),
+        icon: <Image src={HubspotLogo} alt="" />,
+      },
+      {
+        type: "zoho" as const,
+        label: "Zoho CRM",
+        docsHref: "https://www.zoho.com/crm/developer/docs/",
+        description: t("environments.integrations.zoho.zoho_integration_description"),
+        icon: <Image src={ZohoLogo} alt="" />,
+      },
+    ].map(({ type, ...card }) => {
+      const integration = integrations.find((item) => item.type === type);
+      const connected = isConnectedAppIntegration(integration);
+      return {
+        ...card,
+        connectHref: `/environments/${params.environmentId}/workspace/integrations/${type}`,
+        connectText: connected ? t("common.manage") : t("common.connect"),
+        connectNewTab: false,
+        docsText: t("common.docs"),
+        docsNewTab: true,
+        connected,
+        statusText: connected ? t("common.connected") : t("common.not_connected"),
+        disabled: isReadOnly,
+      };
+    }),
   ];
 
   integrationCards.unshift({
@@ -270,6 +296,8 @@ const Page = async (props) => {
     else if (card.label === "Notion") key = "notion";
     else if (card.label === "Activepieces") key = "activepieces";
     else if (card.label === "Salesforce") key = "salesforce";
+    else if (card.label === "HubSpot") key = "hubspot";
+    else if (card.label === "Zoho CRM") key = "zoho";
     else if (card.label === "Javascript SDK") key = "js";
 
     return isIntegrationVisible(key);

@@ -11,6 +11,7 @@ import { TSurvey } from "@formbricks/types/surveys/types";
 import { getTextContent } from "@formbricks/types/surveys/validation";
 import { TPipelineInput } from "@/app/api/(internal)/pipeline/types/pipelines";
 import { writeData as airtableWriteData } from "@/lib/airtable/service";
+import { isConnectedAppIntegration } from "@/lib/connected-apps/service";
 import { NOTION_RICH_TEXT_LIMIT } from "@/lib/constants";
 import { writeData } from "@/lib/googleSheet/service";
 import { getLocalizedValue } from "@/lib/i18n/utils";
@@ -87,6 +88,9 @@ export const handleIntegrations = async (
   survey: TSurvey
 ) => {
   for (const integration of integrations) {
+    // see deliverToConnectedApps
+    if (isConnectedAppIntegration(integration)) continue;
+
     switch (integration.type) {
       case "googleSheets":
         const googleResult = await handleGoogleSheetsIntegration(

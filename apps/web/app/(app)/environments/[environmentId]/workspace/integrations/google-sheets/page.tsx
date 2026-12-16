@@ -1,7 +1,10 @@
 import { redirect } from "next/navigation";
 import { TIntegrationGoogleSheets } from "@formbricks/types/integration/google-sheet";
+import { ConnectedAppPage } from "@/app/(app)/environments/[environmentId]/workspace/integrations/connected-apps/components/ConnectedAppPage";
 import { GoogleSheetWrapper } from "@/app/(app)/environments/[environmentId]/workspace/integrations/google-sheets/components/GoogleSheetWrapper";
 import { getSurveys } from "@/app/(app)/environments/[environmentId]/workspace/integrations/lib/surveys";
+import { isComposioConfigured } from "@/lib/composio/client";
+import { isConnectedAppIntegration } from "@/lib/connected-apps/service";
 import {
   GOOGLE_SHEETS_CLIENT_ID,
   GOOGLE_SHEETS_CLIENT_SECRET,
@@ -28,9 +31,13 @@ const Page = async (props) => {
     getIntegrations(params.environmentId),
   ]);
 
-  const googleSheetIntegration: TIntegrationGoogleSheets | undefined = integrations?.find(
-    (integration): integration is TIntegrationGoogleSheets => integration.type === "googleSheets"
-  );
+  const savedIntegration = integrations?.find((integration) => integration.type === "googleSheets");
+
+  // Connections made with our own Google app keep working as before, every new one goes through Composio
+  if (savedIntegration ? isConnectedAppIntegration(savedIntegration) : isComposioConfigured) {
+    return <ConnectedAppPage environmentId={params.environmentId} app="googleSheets" />;
+  }
+  const googleSheetIntegration = savedIntegration as TIntegrationGoogleSheets | undefined;
 
   const locale = await findMatchingLocale();
 
