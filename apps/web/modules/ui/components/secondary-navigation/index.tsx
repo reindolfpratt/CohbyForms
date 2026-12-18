@@ -49,9 +49,9 @@ export const SecondaryNavigation = ({ navigation, activeId, loading, ...props }:
                         {...(navElem.onClick ? { onClick: navElem.onClick } : {})}
                         className={cn(
                           navElem.id === activeId
-                            ? "font-semibold text-slate-900"
-                            : "text-slate-500 hover:text-slate-700",
-                          "flex h-full items-center px-3 text-sm font-medium",
+                            ? "font-medium text-[#141414]"
+                            : "text-[#647084] hover:text-[#141414]",
+                          "flex h-full items-center px-3 text-sm transition-colors duration-150",
                           navElem.hidden && "hidden"
                         )}
                         aria-current={navElem.id === activeId ? "page" : undefined}>
@@ -62,9 +62,9 @@ export const SecondaryNavigation = ({ navigation, activeId, loading, ...props }:
                         {...(navElem.onClick ? { onClick: navElem.onClick } : {})}
                         className={cn(
                           navElem.id === activeId
-                            ? "font-semibold text-slate-900"
-                            : "text-slate-500 hover:text-slate-700",
-                          "grow items-center px-3 text-sm font-medium transition-all duration-150 ease-in-out",
+                            ? "font-medium text-[#141414]"
+                            : "text-[#647084] hover:text-[#141414]",
+                          "grow items-center px-3 text-sm transition-colors duration-150",
                           navElem.hidden && "hidden"
                         )}
                         aria-current={navElem.id === activeId ? "page" : undefined}>
@@ -73,8 +73,8 @@ export const SecondaryNavigation = ({ navigation, activeId, loading, ...props }:
                     )}
                     <div
                       className={cn(
-                        "bottom-0 mt-auto h-[2px] w-full rounded-t-lg transition-all duration-150 ease-in-out",
-                        navElem.id === activeId ? "bg-brand-dark" : "bg-transparent group-hover:bg-slate-300",
+                        "bottom-0 mt-auto h-[2px] w-full rounded-full transition-colors duration-150 ease-out",
+                        navElem.id === activeId ? "bg-[#141414]" : "bg-transparent group-hover:bg-black/15",
                         navElem.hidden && "hidden"
                       )}
                     />

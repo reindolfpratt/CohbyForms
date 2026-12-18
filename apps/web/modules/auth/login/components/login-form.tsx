@@ -162,10 +162,12 @@ export const LoginForm = ({
   return (
     <FormProvider {...form}>
       <div className="text-center">
-        <h1 className="mb-4 text-slate-700">{formLabel}</h1>
+        <h1 className="mb-6 font-serif text-[26px] font-normal leading-tight tracking-[-0.02em] text-[#141414]">
+          {formLabel}
+        </h1>
 
-        <div className="space-y-2">
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-2">
+        <div className="space-y-3">
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-3">
             {TwoFactorComponent}
             {showLogin && (
               <div className={cn(totpLogin && "hidden", "space-y-2")}>
@@ -184,7 +186,7 @@ export const LoginForm = ({
                             value={field.value}
                             onChange={(email) => field.onChange(email)}
                             placeholder="work@email.com"
-                            className="focus:border-brand-dark focus:ring-brand-dark block w-full rounded-md border-slate-300 shadow-sm sm:text-sm"
+                            className="block h-11 w-full rounded-xl border border-black/[0.1] bg-[#f3f5fa]/70 px-3.5 text-sm text-[#141414] transition-colors placeholder:text-[#647084] focus:border-[#141414] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#141414]/10"
                           />
                           {error?.message && <FormError className="text-left">{error.message}</FormError>}
                         </div>
@@ -207,7 +209,7 @@ export const LoginForm = ({
                             aria-label="password"
                             aria-required="true"
                             required
-                            className="focus:border-brand-dark focus:ring-brand-dark block w-full rounded-md border-slate-300 pr-8 shadow-sm sm:text-sm"
+                            className="block h-11 w-full rounded-xl border border-black/[0.1] bg-[#f3f5fa]/70 px-3.5 pr-10 text-sm text-[#141414] transition-colors placeholder:text-[#647084] focus:border-[#141414] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#141414]/10"
                             value={field.value}
                             onChange={(password) => field.onChange(password)}
                           />
@@ -239,7 +241,7 @@ export const LoginForm = ({
                     formRef.current.requestSubmit();
                   }
                 }}
-                className="relative w-full justify-center"
+                className="relative h-11 w-full justify-center rounded-full"
                 loading={form.formState.isSubmitting}>
                 {totpLogin ? t("common.submit") : t("auth.login.login_with_email")}
                 {lastLoggedInWith && lastLoggedInWith === "Email" ? (

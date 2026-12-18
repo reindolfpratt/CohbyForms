@@ -8,7 +8,7 @@ import { Stats } from "./components/Stats";
 
 export default function LandingPage() {
   return (
-    <div className="min-h-screen">
+    <div className="min-h-dvh bg-[#141414] text-white">
       <LandingNavbar />
       <main>
         <Hero />

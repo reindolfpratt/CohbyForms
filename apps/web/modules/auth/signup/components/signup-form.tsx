@@ -150,13 +150,15 @@ export const SignupForm = ({
 
   return (
     <div className="text-center">
-      <h1 className="mb-4 text-slate-700">{t("auth.signup.title")}</h1>
+      <h1 className="mb-6 font-serif text-[26px] font-normal leading-tight tracking-[-0.02em] text-[#141414]">
+        {t("auth.signup.title")}
+      </h1>
       {emailAuthEnabled && (
         <FormProvider {...form}>
-          <form onSubmit={form.handleSubmit(handleSubmit)} className="mb-2">
+          <form onSubmit={form.handleSubmit(handleSubmit)} className="mb-3">
             {showLogin && (
               <div>
-                <div className="space-y-2">
+                <div className="space-y-3">
                   <FormField
                     control={form.control}
                     name="name"
@@ -171,7 +173,7 @@ export const SignupForm = ({
                               autoFocus
                               onChange={(e) => field.onChange(e.target.value)}
                               placeholder="Organization name"
-                              className="bg-white"
+                              className="h-11 rounded-xl border-black/[0.1] bg-[#f3f5fa]/70 focus:bg-white"
                             />
                             {error?.message && <FormError className="text-left">{error.message}</FormError>}
                           </div>
@@ -192,7 +194,7 @@ export const SignupForm = ({
                               name="email"
                               onChange={(e) => field.onChange(e.target.value)}
                               placeholder="work@email.com"
-                              className="bg-white"
+                              className="h-11 rounded-xl border-black/[0.1] bg-[#f3f5fa]/70 focus:bg-white"
                             />
                             {error?.message && <FormError className="text-left">{error.message}</FormError>}
                           </div>
@@ -217,7 +219,7 @@ export const SignupForm = ({
                               placeholder="*******"
                               aria-placeholder="password"
                               required
-                              className="focus:border-brand-dark focus:ring-brand-dark block w-full rounded-md shadow-sm sm:text-sm"
+                              className="block h-11 w-full rounded-xl border-black/[0.1] bg-[#f3f5fa]/70 focus:bg-white"
                             />
                             {error?.message && <FormError className="text-left">{error.message}</FormError>}
                           </div>
@@ -246,7 +248,7 @@ export const SignupForm = ({
               <Button
                 data-testid="signup-submit"
                 type="submit"
-                className="h-10 w-full justify-center"
+                className="h-11 w-full justify-center rounded-full"
                 loading={form.formState.isSubmitting}
                 disabled={!form.formState.isValid}>
                 {t("auth.continue_with_email")}
@@ -260,7 +262,7 @@ export const SignupForm = ({
                 onClick={() => {
                   setShowLogin(true);
                 }}
-                className="h-10 w-full justify-center">
+                className="h-11 w-full justify-center rounded-full">
                 {t("auth.continue_with_email")}
               </Button>
             )}

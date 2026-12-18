@@ -28,6 +28,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/modules/ui/components/dropdown-menu";
+import { CohbyMark, CohbyWordmark } from "@/modules/ui/components/logo";
 
 interface JotformHeaderProps {
   environment: TEnvironment;
@@ -123,17 +124,20 @@ export const JotformHeader = ({
   const mainNavigationLink = `/environments/${environment.id}/${isBilling ? "settings/billing/" : "surveys/"}`;
 
   return (
-    <header className="flex h-[60px] w-full items-center justify-between bg-[#0a1551] px-4 text-white shadow-md">
-      {/* Left Side: Logo + Navigation Links */}
-      <div className="flex items-center gap-6">
+    <header className="flex h-[64px] w-full shrink-0 items-center justify-between border-b border-white/[0.08] bg-[#141414] px-5 text-white">
+      {/* Left Side: Editorial Wordmark + Pill Navigation */}
+      <div className="flex items-center gap-7">
         {/* Logo */}
-        <Link href={mainNavigationLink} className="flex items-center">
-          <span className="text-xl font-bold text-white">CohbyForm</span>
+        <Link
+          href={mainNavigationLink}
+          className="flex items-center gap-2 rounded-full py-1 text-[21px] leading-none transition-opacity hover:opacity-90">
+          <CohbyMark className="h-5 w-5 text-white" />
+          <CohbyWordmark tone="light" suffix="forms" />
         </Link>
 
         {/* Navigation Links */}
         {!isBilling && (
-          <nav className="hidden items-center gap-1 md:flex">
+          <nav className="hidden items-center gap-1.5 md:flex">
             {mainNavigation.map(
               (item) =>
                 !item.isHidden && (
@@ -141,10 +145,12 @@ export const JotformHeader = ({
                     key={item.name}
                     href={item.href}
                     className={cn(
-                      "flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-white/10",
-                      item.isActive ? "bg-white/20 text-white" : "text-slate-200"
+                      "flex items-center gap-2 rounded-full px-4 py-1.5 text-[13px] font-medium transition-[background-color,color,transform] duration-200 active:scale-[0.97]",
+                      item.isActive
+                        ? "bg-white text-[#141414]"
+                        : "text-[#b1bcd2] hover:bg-white/[0.08] hover:text-white"
                     )}>
-                    <item.icon className="h-4 w-4" />
+                    <item.icon className="h-3.5 w-3.5" strokeWidth={1.75} />
                     {item.name}
                   </Link>
                 )
@@ -154,9 +160,9 @@ export const JotformHeader = ({
       </div>
 
       {/* Right Side: Project Switcher + User Profile */}
-      <div className="flex items-center gap-4">
-        {/* Project Switcher - Styled for Dark Header */}
-        <div className="hidden md:block [&_.text-slate-500]:text-slate-300 [&_a:hover]:text-white [&_button:hover]:text-white">
+      <div className="flex items-center gap-3.5">
+        {/* Project Switcher - Styled for Hark Charcoal Header */}
+        <div className="hidden md:block [&_.text-slate-500]:text-[#b1bcd2] [&_a:hover]:text-white [&_button:hover]:text-white">
           <ProjectAndOrgSwitch
             currentEnvironmentId={environment.id}
             environments={environments}
@@ -175,19 +181,19 @@ export const JotformHeader = ({
         {/* User Dropdown */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild className="focus:outline-none">
-            <div className="flex cursor-pointer items-center gap-2 rounded-full p-1 hover:bg-white/10">
+            <div className="flex cursor-pointer items-center gap-1.5 rounded-full border border-white/[0.08] bg-[#1e1f24] p-1 pr-2.5 transition-[background-color,border-color] duration-200 hover:border-white/20 hover:bg-[#2a2b34]">
               <ProfileAvatar userId={user.id} />
-              <ChevronRightIcon className="h-4 w-4 text-slate-300" />
+              <ChevronRightIcon className="h-3.5 w-3.5 text-[#b1bcd2]" />
             </div>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-56">
-            <div className="mb-1 flex items-center gap-2 border-b border-slate-100 p-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100">
-                <UserIcon className="h-4 w-4 text-slate-500" />
+          <DropdownMenuContent align="end" className="w-60">
+            <div className="mb-1 flex items-center gap-2.5 border-b border-black/[0.06] px-2.5 py-2">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#f3f5fa]">
+                <UserIcon className="h-4 w-4 text-[#525b6e]" />
               </div>
               <div className="flex flex-col overflow-hidden">
-                <span className="truncate text-sm font-medium text-slate-900">{user.name}</span>
-                <span className="truncate text-xs text-slate-500">{user.email}</span>
+                <span className="truncate text-sm font-medium text-[#141414]">{user.name}</span>
+                <span className="truncate text-xs text-[#647084]">{user.email}</span>
               </div>
             </div>
             {dropdownNavigation.map((link) => (

@@ -60,7 +60,7 @@ export const ForgotPasswordForm = () => {
                       onChange={(e) => field.onChange(e)}
                       autoComplete="email"
                       required
-                      className="focus:border-brand-dark focus:ring-brand-dark block w-full rounded-md border-slate-300 shadow-sm sm:text-sm"
+                      className="block h-11 w-full rounded-xl border border-black/[0.1] bg-[#f3f5fa]/70 px-3.5 text-sm text-[#141414] transition-colors placeholder:text-[#647084] focus:border-[#141414] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#141414]/10"
                     />
                   </FormControl>
                   {error?.message && <FormError className="text-left">{error.message}</FormError>}

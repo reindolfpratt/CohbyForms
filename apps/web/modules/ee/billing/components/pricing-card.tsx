@@ -139,17 +139,17 @@ export const PricingCard = ({
       key={plan.id}
       className={cn(
         plan.featured
-          ? "z-10 bg-white shadow-lg ring-1 ring-slate-900/10"
-          : "bg-slate-100 ring-1 ring-white/10 lg:bg-transparent lg:pb-8 lg:ring-0",
-        "relative rounded-xl"
+          ? "z-10 border border-white/[0.08] bg-[#141414] text-white"
+          : "border border-black/[0.08] bg-white text-[#141414]",
+        "relative rounded-[20px]"
       )}>
-      <div className="p-8 lg:pt-12 xl:p-10 xl:pt-14">
-        <div className="flex gap-x-2">
+      <div className="p-8 lg:pt-10 xl:p-9">
+        <div className="flex items-center gap-x-2">
           <h2
             id={plan.id}
             className={cn(
-              plan.featured ? "text-slate-900" : "text-slate-800",
-              "text-sm font-semibold leading-6"
+              plan.featured ? "text-white" : "text-[#141414]",
+              "font-serif text-2xl font-normal tracking-[-0.015em]"
             )}>
             {plan.name}
           </h2>
@@ -158,16 +158,16 @@ export const PricingCard = ({
           )}
         </div>
         <div className="flex flex-col items-end gap-6 sm:flex-row sm:justify-between lg:flex-col lg:items-stretch">
-          <div className="mt-2 flex items-center gap-x-1">
+          <div className="mt-4 flex items-baseline gap-x-1.5">
             <p
               className={cn(
-                plan.featured ? "text-slate-900" : "text-slate-800",
-                "text-4xl font-bold tracking-tight"
+                plan.featured ? "text-white" : "text-[#141414]",
+                "font-serif text-4xl font-normal tabular-nums tracking-[-0.02em]"
               )}>
               {displayPrice}
             </p>
             <div className="flex flex-col text-sm leading-5">
-              <p className={plan.featured ? "text-slate-700" : "text-slate-600"}>
+              <p className={plan.featured ? "text-[#b1bcd2]" : "text-[#647084]"}>
                 / {planPeriod === "monthly" ? "mo" : "yr"}
               </p>
               {planPeriod === "yearly" && plan.id !== projectFeatureKeys.FREE && (
@@ -175,13 +175,20 @@ export const PricingCard = ({
                   type="success"
                   size="normal"
                   text={t("environments.settings.billing.two_months_free")}
-                  className="mt-1 w-fit px-1.5 py-0 text-[10px]"
+                  className="mt-1 w-fit px-2 py-0 text-[10px]"
                 />
               )}
             </div>
           </div>
 
-          {CTAButton}
+          <div
+            className={
+              plan.featured
+                ? "[&_button:hover]:bg-white [&_button]:bg-[#f3f5fa] [&_button]:text-[#141414]"
+                : ""
+            }>
+            {CTAButton}
+          </div>
 
           {plan.id !== projectFeatureKeys.FREE && isCurrentPlan && (
             <Button
@@ -191,23 +198,23 @@ export const PricingCard = ({
                 await onManageSubscription();
                 setLoading(false);
               }}
-              className="flex justify-center bg-[#635bff]">
+              className="flex justify-center">
               {t("environments.settings.billing.manage_subscription")}
             </Button>
           )}
         </div>
-        <div className="mt-8 flow-root sm:mt-10">
+        <div className="mt-8 flow-root sm:mt-9">
           <ul
             className={cn(
               plan.featured
-                ? "divide-slate-900/5 border-slate-900/5 text-slate-600"
-                : "divide-white/5 border-white/5 text-slate-800",
+                ? "divide-white/[0.08] border-white/[0.08] text-[#b1bcd2]"
+                : "divide-black/[0.06] border-black/[0.06] text-[#525b6e]",
               "-my-2 divide-y border-t text-sm leading-6 lg:border-t-0"
             )}>
             {plan.mainFeatures.map((mainFeature) => (
-              <li key={mainFeature} className="flex gap-x-3 py-2">
+              <li key={mainFeature} className="flex gap-x-3 py-2.5">
                 <CheckIcon
-                  className={cn(plan.featured ? "text-brand-dark" : "text-slate-500", "h-6 w-5 flex-none")}
+                  className={cn(plan.featured ? "text-[#a6b4fa]" : "text-[#141414]", "h-5 w-4 flex-none")}
                   aria-hidden="true"
                 />
                 {mainFeature}

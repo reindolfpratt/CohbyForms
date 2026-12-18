@@ -14,10 +14,17 @@ import LandingPage from "./(landing)/page";
 
 const Page = async () => {
   const session: Session | null = await getServerSession(authOptions);
-  const isFreshInstance = await getIsFreshInstance();
 
   // Show landing page for unauthenticated users (unless fresh instance)
   if (!session) {
+    let isFreshInstance = false;
+    try {
+      isFreshInstance = await getIsFreshInstance();
+    } catch {
+      // Gracefully fall back to the public marketing page if DB is temporarily unreachable
+      isFreshInstance = false;
+    }
+
     if (isFreshInstance) {
       return redirect("/setup/intro");
     } else {

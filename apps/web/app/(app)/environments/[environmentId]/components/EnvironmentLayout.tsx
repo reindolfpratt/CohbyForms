@@ -45,7 +45,7 @@ export const EnvironmentLayout = async ({ layoutData, children }: EnvironmentLay
   }
 
   return (
-    <div className="flex h-screen min-h-screen flex-col overflow-hidden bg-slate-50">
+    <div className="flex h-screen min-h-screen flex-col overflow-hidden bg-[#f7f8fb] text-[#141414]">
       {IS_FORMBRICKS_CLOUD && (
         <LimitsReachedBanner
           organization={organization}

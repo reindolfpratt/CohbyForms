@@ -11,6 +11,11 @@ module.exports = {
   ],
   theme: {
     extend: {
+      fontFamily: {
+        sans: ["var(--font-sans)", "system-ui", "-apple-system", "sans-serif"],
+        serif: ["var(--font-editorial)", "Georgia", "serif"],
+        mono: ["var(--font-mono)", "ui-monospace", "SFMono-Regular", "monospace"],
+      },
       animation: {
         "ping-slow": "ping 2s cubic-bezier(0, 0, 0.2, 1) infinite",
         shake: "shake 0.82s cubic-bezier(0.36, 0.07, 0.19, 0.97) both",
@@ -35,29 +40,40 @@ module.exports = {
         "card-xl": "0px 20px 25px -5px rgba(0, 0, 0, 0.10), 0px 10px 10px -5px rgba(0, 0, 0, 0.04)",
       },
       colors: {
-        brand: {
-          DEFAULT: "#00E6CA",
-          light: "#00E6CA",
-          dark: "#00C4B8",
+        hark: {
+          canvas: "#141414",
+          surface: "#1e1f24",
+          elevated: "#2a2b34",
+          paper: "#f7f8fb",
+          pill: "#f3f5fa",
+          ink: "#141414",
+          muted: "#7b8499",
+          silver: "#b1bcd2",
+          accent: "#2e4fff",
+          periwinkle: "#a6b4fa",
         },
-        focus: "var(--formbricks-focus, #1982fc)",
-        // error: "rgb(from var(--formbricks-error) r g b / <alpha-value>)",
-        brandnew: "var(--formbricks-brand, #038178)",
+        brand: {
+          DEFAULT: "#141414",
+          light: "#2a2b34",
+          dark: "#141414",
+        },
+        focus: "var(--formbricks-focus, #2e4fff)",
+        brandnew: "var(--formbricks-brand, #141414)",
         primary: {
-          DEFAULT: "#0f172a",
-          foreground: "#fefefe",
+          DEFAULT: "#141414",
+          foreground: "#ffffff",
         },
         destructive: {
-          DEFAULT: "#FF6B6B", // A softer, coral-like red
-          foreground: "#FFF5F5",
+          DEFAULT: "#df4f41",
+          foreground: "#fff5f5",
         },
         secondary: {
-          DEFAULT: "#f1f5f9",
-          foreground: "#0f172a",
+          DEFAULT: "#f3f5fa",
+          foreground: "#141414",
         },
         accent: {
-          DEFAULT: "#f4f6f8", // light gray background
-          foreground: "#0f172a", // same as primary default for consistency
+          DEFAULT: "#f3f5fa",
+          foreground: "#141414",
         },
         info: {
           DEFAULT: colors.blue[600],

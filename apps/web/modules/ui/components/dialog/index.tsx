@@ -23,7 +23,7 @@ const DialogOverlay = React.forwardRef<
   <DialogPrimitive.Overlay
     ref={ref}
     className={cn(
-      "data-[state=closed]:animate-out data-[state=closed]:fade-out data-[state=open]:fade-in fixed inset-0 z-50 bg-black/80 backdrop-blur-sm transition-all duration-100",
+      "data-[state=closed]:animate-out data-[state=closed]:fade-out data-[state=open]:fade-in fixed inset-0 z-50 bg-[#141414]/65 backdrop-blur-sm transition-opacity duration-200",
       className
     )}
     {...props}
@@ -73,7 +73,7 @@ const DialogContent = React.forwardRef<
         <DialogPrimitive.Content
           ref={ref}
           className={cn(
-            "animate-in data-[state=open]:fade-in-90 data-[state=open]:slide-in-from-bottom-10 md:zoom-in-90 data-[state=open]:md:slide-in-from-bottom-0 fixed z-50 flex max-h-[90dvh] w-full flex-col space-y-4 rounded-t-lg border bg-white p-4 shadow-lg sm:rounded-lg",
+            "animate-in data-[state=open]:fade-in-90 data-[state=open]:slide-in-from-bottom-6 md:zoom-in-95 data-[state=open]:md:slide-in-from-bottom-0 shadow-card-xl fixed z-50 flex max-h-[90dvh] w-full flex-col space-y-4 rounded-t-[20px] border border-black/[0.08] bg-white p-6 sm:rounded-[20px]",
             !unconstrained && "md:overflow-hidden",
             widthClass,
             className
@@ -150,7 +150,10 @@ const DialogTitle = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Title
     ref={ref}
-    className={cn("text-primary text-sm font-medium leading-none", className)}
+    className={cn(
+      "font-serif text-xl font-normal leading-snug tracking-[-0.015em] text-[#141414]",
+      className
+    )}
     {...props}
   />
 ));

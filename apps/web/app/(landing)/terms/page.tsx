@@ -5,15 +5,15 @@ import { LandingNavbar } from "../components/Navbar";
 
 export default function TermsOfService() {
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-dvh bg-[#141414] text-white">
       <LandingNavbar />
 
-      <main className="mx-auto max-w-4xl px-6 py-24">
-        <div className="rounded-2xl bg-white p-8 shadow-sm ring-1 ring-slate-900/5 sm:p-12">
-          <h1 className="mb-2 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
+      <main className="mx-auto max-w-[820px] px-6 pb-24 pt-32 sm:px-10">
+        <div className="rounded-[20px] border border-white/[0.08] bg-[#1e1f24] p-8 sm:p-12">
+          <h1 className="mb-8 font-serif text-4xl font-normal tracking-[-0.02em] text-white sm:text-5xl">
             Terms of Service
           </h1>
-          <div className="prose prose-slate max-w-none text-slate-600">
+          <div className="space-y-4 text-[15px] leading-[1.7] text-[#b1bcd2] [&_a]:text-[#a6b4fa] [&_a]:underline [&_a]:underline-offset-2 [&_h2]:mt-10 [&_h2]:font-serif [&_h2]:text-2xl [&_h2]:font-normal [&_h2]:text-white [&_strong]:font-medium [&_strong]:text-white">
             <p>
               Please read these Terms of Service (&quot;Terms&quot;, &quot;Terms of Service&quot;) carefully
               before using the CohbyForms website and service (the &quot;Service&quot;) operated by CohbyForms

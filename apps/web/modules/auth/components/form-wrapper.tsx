@@ -1,7 +1,8 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
-import { Logo } from "@/modules/ui/components/logo";
+import { CohbyMark, CohbyWordmark } from "@/modules/ui/components/logo";
 
 interface FormWrapperProps {
   children: React.ReactNode;
@@ -9,40 +10,73 @@ interface FormWrapperProps {
 
 export const FormWrapper = ({ children }: FormWrapperProps) => {
   return (
-    <div className="relative min-h-screen w-full overflow-hidden">
-      {/* Animated Gradient Background */}
-      <div className="animate-gradient-shift absolute inset-0 bg-gradient-to-br from-[#0a1551] via-[#1e3a5f] to-[#00C4B8]" />
-
-      {/* Floating decorative elements */}
-      <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        {/* Floating circles */}
-        <div className="animate-float-slow absolute left-10 top-20 h-64 w-64 rounded-full bg-white/5 blur-3xl" />
-        <div className="animate-float-medium absolute bottom-32 right-20 h-96 w-96 rounded-full bg-[#00C4B8]/10 blur-3xl" />
-        <div className="animate-float-fast absolute left-1/3 top-1/2 h-48 w-48 rounded-full bg-white/5 blur-2xl" />
-
-        {/* Geometric shapes */}
-        <div className="animate-spin-slow absolute right-1/4 top-32 h-20 w-20 rotate-45 border-2 border-white/10" />
-        <div className="animate-pulse-slow absolute bottom-40 left-1/4 h-16 w-16 rounded-full border-2 border-[#00C4B8]/20" />
-        <div className="animate-bounce-slow absolute right-10 top-1/3 h-12 w-12 rotate-12 bg-white/5" />
+    <div className="relative min-h-dvh w-full overflow-hidden bg-[#141414]">
+      {/* Twilight Atmospheric Sky Backdrop */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+        <Image
+          src="/images/hark/sky-twilight.jpg"
+          alt=""
+          fill
+          priority
+          sizes="100vw"
+          className="object-cover object-top opacity-75"
+        />
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              "linear-gradient(to bottom, rgba(22, 27, 46, 0.32) 0%, rgba(20, 20, 20, 0.65) 75%, #141414 100%)",
+          }}
+        />
       </div>
 
-      {/* Main content */}
-      <div className="relative z-10 mx-auto flex min-h-screen flex-1 flex-col items-center justify-center px-4 py-12 sm:px-6 lg:px-20 xl:px-24">
-        {/* Glassmorphism Card */}
-        <div className="w-full max-w-md rounded-2xl border border-white/20 bg-white/95 p-8 shadow-2xl backdrop-blur-xl">
-          {/* Logo */}
-          <div className="mb-8 text-center">
-            <Link href="/" className="inline-block transition-transform hover:scale-105">
-              <Logo className="mx-auto w-48" />
+      {/* 50/50 Editorial Split Container */}
+      <div className="relative z-10 mx-auto grid min-h-dvh max-w-[1352px] grid-cols-1 items-center gap-10 px-6 py-10 lg:grid-cols-2 lg:gap-14 lg:px-10">
+        {/* Left: Sunlit Editorial Frame (Desktop) */}
+        <div className="relative hidden h-[min(86dvh,740px)] overflow-hidden rounded-[20px] border border-white/[0.12] bg-[#1e1f24] lg:block">
+          <Image
+            src="/images/hark/hero-editorial.jpg"
+            alt="Sunlit oak desk beside sheer linen curtains"
+            fill
+            priority
+            sizes="50vw"
+            className="object-cover object-center"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-black/15"
+          />
+          <Link
+            href="/"
+            aria-label="Back to CohbyForm home"
+            className="absolute left-6 top-6 flex h-10 w-10 items-center justify-center text-white transition-opacity hover:opacity-80">
+            <CohbyMark className="h-7 w-7" />
+          </Link>
+          <div className="absolute bottom-6 left-6">
+            <Link
+              href="/"
+              className="hark-pill-light inline-flex h-10 cursor-pointer items-center justify-center whitespace-nowrap rounded-full px-5 text-xs font-medium shadow-sm">
+              Back to home
             </Link>
           </div>
-
-          {/* Form content */}
-          {children}
         </div>
 
-        {/* Bottom decorative text */}
-        <p className="mt-8 text-center text-sm text-white/60">Secure • Simple • Powerful</p>
+        {/* Right: Editorial Wordmark + Frosted Porcelain Auth Card */}
+        <div className="mx-auto flex w-full max-w-[430px] flex-col items-center">
+          <Link
+            href="/"
+            className="mb-7 inline-flex items-center gap-2.5 text-[32px] leading-none transition-opacity hover:opacity-90">
+            <CohbyWordmark tone="light" suffix="forms" />
+          </Link>
+
+          <div className="w-full rounded-[22px] border border-white/25 bg-white/[0.96] p-7 text-[#141414] backdrop-blur-xl sm:p-9">
+            {children}
+
+            <div className="mt-7 border-t border-black/[0.06] pt-4 text-center text-xs text-[#647084]">
+              Secured by <span className="font-serif font-semibold text-[#141414]">cohby</span>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   );

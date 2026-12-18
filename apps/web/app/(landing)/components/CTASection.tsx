@@ -1,43 +1,58 @@
-"use client";
-
+import Image from "next/image";
 import Link from "next/link";
 
 export const CTASection = () => {
   return (
-    <section className="bg-white py-24">
-      <div className="mx-auto max-w-4xl px-6 text-center">
-        {/* Main CTA Card */}
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-teal-500 via-teal-600 to-blue-600 p-12 md:p-16">
-          {/* Background decorations */}
-          <div className="absolute right-0 top-0 h-64 w-64 -translate-y-1/2 translate-x-1/2 rounded-full bg-white/10 blur-3xl" />
-          <div className="absolute bottom-0 left-0 h-64 w-64 -translate-x-1/2 translate-y-1/2 rounded-full bg-white/10 blur-3xl" />
+    <section className="relative overflow-hidden bg-[#141414] px-6 py-32 text-center sm:px-10 lg:py-44">
+      {/* Subtle Twilight Horizon Wash rising softly from bottom */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+        <Image
+          src="/images/hark/sky-twilight.jpg"
+          alt=""
+          fill
+          sizes="100vw"
+          className="object-cover object-bottom opacity-35"
+        />
+        <div
+          className="absolute inset-0"
+          style={{
+            background: "linear-gradient(to bottom, #141414 0%, rgba(20,20,20,0.55) 55%, #141414 100%)",
+          }}
+        />
+      </div>
 
-          <div className="relative z-10">
-            <h2 className="mb-6 text-4xl font-bold text-white md:text-5xl">
-              Ready to create forms that convert?
-            </h2>
-            <p className="mx-auto mb-10 max-w-2xl text-xl text-teal-100">
-              Join thousands of teams using CohbyForm to collect better data and drive results.
-            </p>
+      <div className="relative z-10 mx-auto max-w-[680px]">
+        <h2 className="font-serif text-[clamp(2.4rem,4.8vw,4.1rem)] font-normal leading-[1.12] tracking-[-0.02em] text-white [text-wrap:balance]">
+          Sign up for CohbyForm
+        </h2>
+        <p className="mx-auto mt-5 max-w-[44ch] text-[17px] leading-[1.5] text-[#b1bcd2]">
+          Create your first conversational form in minutes. No credit card required.
+        </p>
 
-            <div className="flex flex-col justify-center gap-4 sm:flex-row">
-              <Link
-                href="/auth/login"
-                className="rounded-full bg-white px-8 py-4 text-lg font-semibold text-teal-600 shadow-xl transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl">
-                Get Started Free
-              </Link>
-              <Link
-                href="/auth/login"
-                className="rounded-full border-2 border-white/30 px-8 py-4 text-lg font-semibold text-white transition-all duration-300 hover:bg-white/10">
-                Watch Demo
-              </Link>
-            </div>
-
-            <p className="mt-6 text-sm text-teal-200">
-              No credit card required • Free forever plan available
-            </p>
-          </div>
+        <div className="mx-auto mt-10 flex max-w-[360px] flex-col gap-3">
+          <Link
+            href="/auth/signup"
+            className="hark-pill-light flex h-12 w-full cursor-pointer items-center justify-center whitespace-nowrap rounded-full px-6 text-[15px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
+            Get started
+          </Link>
+          <Link
+            href="/auth/login"
+            className="hark-pill-dark flex h-12 w-full cursor-pointer items-center justify-center whitespace-nowrap rounded-full px-6 text-[15px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40">
+            Sign in
+          </Link>
         </div>
+
+        <p className="mt-7 text-xs text-[#7b8499]">
+          By continuing, you agree to our{" "}
+          <Link href="/terms" className="text-[#b1bcd2] underline underline-offset-2 hover:text-white">
+            Terms of Service
+          </Link>{" "}
+          and{" "}
+          <Link href="/privacy" className="text-[#b1bcd2] underline underline-offset-2 hover:text-white">
+            Privacy Policy
+          </Link>
+          .
+        </p>
       </div>
     </section>
   );

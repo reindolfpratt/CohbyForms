@@ -1,84 +1,78 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { CohbyWordmark } from "@/modules/ui/components/logo";
 
 export const LandingNavbar = () => {
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
     const handleScroll = () => {
-      setScrolled(window.scrollY > 20);
+      setScrolled(window.scrollY > 28);
     };
-    window.addEventListener("scroll", handleScroll);
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
   return (
-    <nav
-      className={`fixed left-0 right-0 top-0 z-50 transition-all duration-300 ${
-        scrolled ? "bg-white/95 shadow-sm backdrop-blur-md" : "bg-transparent"
-      }`}>
-      <div className="mx-auto max-w-7xl px-6 py-4">
-        <div className="flex items-center justify-between">
-          {/* Logo */}
-          <Link href="/" className="flex items-center gap-2">
-            <Image
-              src="/cohbyform-logo.png"
-              alt="CohbyForm"
-              width={160}
-              height={50}
-              className="h-12 w-auto"
-            />
-          </Link>
-
-          {/* Navigation Links */}
-          <div className="hidden items-center gap-8 md:flex">
-            <Link
-              href="#features"
-              className={`font-medium transition-colors ${
-                scrolled ? "text-slate-600 hover:text-slate-900" : "text-white/80 hover:text-white"
-              }`}>
-              Features
-            </Link>
-            <Link
-              href="#how-it-works"
-              className={`font-medium transition-colors ${
-                scrolled ? "text-slate-600 hover:text-slate-900" : "text-white/80 hover:text-white"
-              }`}>
-              How It Works
-            </Link>
-            <Link
-              href="#integrations"
-              className={`font-medium transition-colors ${
-                scrolled ? "text-slate-600 hover:text-slate-900" : "text-white/80 hover:text-white"
-              }`}>
-              Integrations
-            </Link>
-          </div>
-
-          {/* CTA Buttons */}
-          <div className="flex items-center gap-4">
-            <Link
-              href="/auth/login"
-              className={`font-medium transition-colors ${
-                scrolled ? "text-slate-600 hover:text-slate-900" : "text-white/80 hover:text-white"
-              }`}>
-              Log in
-            </Link>
-            <Link
-              href="/auth/signup"
-              className={`rounded-full px-6 py-2.5 font-semibold transition-all duration-300 hover:-translate-y-0.5 ${
-                scrolled
-                  ? "bg-slate-900 text-white hover:bg-slate-800"
-                  : "bg-white text-[#1a1625] hover:bg-white/90"
-              }`}>
-              Get Started
-            </Link>
-          </div>
-        </div>
+    <header className="fixed left-0 right-0 top-0 z-50">
+      {/* Hark-style progressive multi-layer edge blur */}
+      <div
+        aria-hidden="true"
+        className={`hark-edge-blur transition-opacity duration-300 ${scrolled ? "opacity-100" : "opacity-0"}`}>
+        <div className="hark-edge-blur-1" />
+        <div className="hark-edge-blur-2" />
+        <div className="hark-edge-blur-3" />
+        <div className="hark-edge-blur-4" />
+        <div className="hark-edge-blur-5" />
+        <div className="hark-edge-blur-tint" />
       </div>
-    </nav>
+
+      <nav
+        aria-label="Primary"
+        className="mx-auto flex h-[76px] max-w-[1352px] items-center justify-between px-6 sm:px-10">
+        {/* Editorial Serif Wordmark */}
+        <Link
+          href="/"
+          className="rounded-full py-1 text-[26px] leading-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40">
+          <CohbyWordmark tone="light" showSuffix={false} />
+        </Link>
+
+        {/* Quiet Single-Line Navigation */}
+        <div className="hidden items-center gap-8 md:flex">
+          <Link
+            href="/#features"
+            className="text-sm font-normal text-white/70 transition-colors duration-200 hover:text-white">
+            Features
+          </Link>
+          <Link
+            href="/#integrations"
+            className="text-sm font-normal text-white/70 transition-colors duration-200 hover:text-white">
+            Integrations
+          </Link>
+          <Link
+            href="/#pricing"
+            className="text-sm font-normal text-white/70 transition-colors duration-200 hover:text-white">
+            Pricing
+          </Link>
+        </div>
+
+        {/* Right Actions */}
+        <div className="flex items-center gap-4">
+          <Link
+            href="/auth/login"
+            className="hidden text-sm font-normal text-white/75 transition-colors duration-200 hover:text-white sm:inline-flex">
+            Sign in
+          </Link>
+          <Link
+            href="/auth/signup"
+            className="hark-pill-dark inline-flex h-11 cursor-pointer items-center justify-center whitespace-nowrap rounded-full px-6 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50">
+            Get started
+          </Link>
+        </div>
+      </nav>
+    </header>
   );
 };

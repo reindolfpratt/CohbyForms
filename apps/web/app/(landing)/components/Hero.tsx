@@ -1,125 +1,143 @@
 "use client";
 
+import { ArrowRight, Mail, Sparkles } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useRef } from "react";
-
-const FloatingCard = ({ className, delay }: { className?: string; delay: number }) => (
-  <div
-    className={`animate-float absolute rounded-2xl bg-white/10 p-6 shadow-2xl backdrop-blur-sm ${className}`}
-    style={{ animationDelay: `${delay}s` }}>
-    <div className="w-48 space-y-3">
-      <div className="h-3 w-3/4 rounded-full bg-white/30" />
-      <div className="h-2 w-full rounded-full bg-white/20" />
-      <div className="h-2 w-2/3 rounded-full bg-white/20" />
-      <div className="mt-4 flex gap-2">
-        <div className="h-8 w-8 rounded-full bg-white/25" />
-        <div className="flex-1 space-y-1">
-          <div className="h-2 w-1/2 rounded-full bg-white/20" />
-          <div className="h-2 w-3/4 rounded-full bg-white/15" />
-        </div>
-      </div>
-    </div>
-  </div>
-);
+import { CohbyMark, CohbyWordmark } from "@/modules/ui/components/logo";
 
 export const Hero = () => {
-  const heroRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add("animate-fade-in-up");
-          }
-        });
-      },
-      { threshold: 0.1 }
-    );
-
-    const elements = heroRef.current?.querySelectorAll(".animate-on-scroll");
-    elements?.forEach((el) => observer.observe(el));
-
-    return () => observer.disconnect();
-  }, []);
-
   return (
-    <section
-      ref={heroRef}
-      className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#1a1625]">
-      {/* Animated Background Gradient */}
-      <div className="absolute inset-0 overflow-hidden">
-        <div className="animate-pulse-slow absolute -right-1/2 -top-1/2 h-full w-full rounded-full bg-gradient-to-bl from-purple-900/30 to-transparent blur-3xl" />
+    <section className="relative min-h-[100dvh] w-full overflow-hidden bg-[#141414]">
+      {/* Full-Bleed Twilight Atmospheric Sky Backdrop fading into #141414 */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+        <Image
+          src="/images/hark/sky-twilight.jpg"
+          alt=""
+          fill
+          priority
+          sizes="100vw"
+          className="object-cover object-top opacity-75"
+        />
         <div
-          className="animate-pulse-slow absolute -bottom-1/2 -left-1/2 h-full w-full rounded-full bg-gradient-to-tr from-indigo-900/30 to-transparent blur-3xl"
-          style={{ animationDelay: "2s" }}
+          className="absolute inset-0"
+          style={{
+            background:
+              "linear-gradient(to bottom, rgba(22, 27, 46, 0.35) 0%, rgba(20, 20, 20, 0.48) 58%, #141414 96%)",
+          }}
         />
       </div>
 
-      {/* Floating Form Cards */}
-      <FloatingCard className="left-[10%] top-1/4 hidden lg:block" delay={0} />
-      <FloatingCard className="right-[8%] top-1/3 hidden lg:block" delay={0.5} />
-      <FloatingCard className="bottom-1/4 left-[15%] hidden lg:block" delay={1} />
+      {/* 50/50 Split Hero Container */}
+      <div className="relative z-10 mx-auto grid min-h-[100dvh] max-w-[1352px] grid-cols-1 items-center gap-8 px-6 pb-12 pt-24 lg:grid-cols-2 lg:gap-14 lg:px-10 lg:py-8">
+        {/* Left: Framed Editorial Lifestyle Visual Card */}
+        <div className="relative aspect-[4/5] w-full max-w-[620px] justify-self-center overflow-hidden rounded-[20px] border border-white/[0.12] bg-[#1e1f24] lg:aspect-auto lg:h-[min(86dvh,740px)] lg:max-w-none">
+          <Image
+            src="/images/hark/hero-editorial.jpg"
+            alt="Sunlit oak studio desk with a laptop and ceramic espresso cup beside sheer linen curtains"
+            fill
+            priority
+            sizes="(max-width: 1024px) 100vw, 50vw"
+            className="object-cover object-center"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-black/15"
+          />
 
-      {/* Main Content */}
-      <div className="relative z-10 mx-auto max-w-5xl px-6 pt-24 text-center">
-        {/* Headline */}
-        <h1 className="animate-on-scroll mb-6 text-5xl font-bold leading-tight text-white opacity-0 md:text-7xl">
-          Build forms that people love to fill
-        </h1>
+          {/* Top-Left Brand Mark */}
+          <div className="absolute left-6 top-6 flex h-10 w-10 items-center justify-center text-white drop-shadow-sm">
+            <CohbyMark className="h-7 w-7" />
+          </div>
 
-        {/* Subheadline */}
-        <p className="animate-on-scroll mx-auto mb-10 max-w-3xl text-xl leading-relaxed text-white/70 opacity-0 md:text-2xl">
-          Create beautiful, conversational forms that feel like a chat. Get 3x more responses with
-          CohbyForms&apos; intelligent design.
-        </p>
-
-        {/* CTA Buttons */}
-        <div className="animate-on-scroll mb-16 flex flex-col items-center justify-center gap-4 opacity-0 sm:flex-row">
-          <Link
-            href="/auth/signup"
-            className="group flex items-center gap-2 rounded-full bg-white px-8 py-4 text-lg font-semibold text-[#1a1625] shadow-xl transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl">
-            Get Started Free
-            <svg
-              className="h-5 w-5 transition-transform group-hover:translate-x-1"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M17 8l4 4m0 0l-4 4m4-4H3"
-              />
-            </svg>
-          </Link>
-          <Link
-            href="#features"
-            className="flex items-center gap-2 font-medium text-white/70 transition-colors hover:text-white">
-            See how it works
-            <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-            </svg>
-          </Link>
-        </div>
-
-        {/* Social Proof */}
-        <div className="animate-on-scroll flex flex-col items-center gap-4 opacity-0">
-          <p className="text-sm text-white/50">Trusted by innovative teams</p>
-          <div className="flex items-center gap-8 opacity-40">
-            <div className="h-8 w-24 rounded bg-white/20" />
-            <div className="h-8 w-28 rounded bg-white/20" />
-            <div className="h-8 w-20 rounded bg-white/20" />
-            <div className="h-8 w-24 rounded bg-white/20" />
+          {/* Bottom-Left Solid White Pill Action */}
+          <div className="absolute bottom-6 left-6">
+            <Link
+              href="#features"
+              className="hark-pill-light inline-flex h-11 cursor-pointer items-center justify-center whitespace-nowrap rounded-full px-6 text-sm font-medium shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
+              Learn more
+            </Link>
           </div>
         </div>
-      </div>
 
-      {/* Scroll Indicator */}
-      <div className="absolute bottom-8 left-1/2 -translate-x-1/2 animate-bounce">
-        <svg className="h-6 w-6 text-white/40" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 14l-7 7m0 0l-7-7m7 7V3" />
-        </svg>
+        {/* Right: Calm Editorial Stack & Entry Card */}
+        <div className="mx-auto flex w-full max-w-[440px] flex-col items-center text-center">
+          {/* Frosted Feature Banner Pill */}
+          <div className="mb-10 flex w-full items-center justify-between gap-3 rounded-2xl border border-white/[0.12] bg-[#141414]/45 p-2.5 pl-4 text-left backdrop-blur-md">
+            <div className="flex items-center gap-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/[0.12] bg-[#1e1f24] text-white">
+                <Sparkles className="h-4 w-4 text-[#a6b4fa]" strokeWidth={1.75} />
+              </span>
+              <p className="text-[13px] leading-[1.35] text-white/90">
+                New: AI Form Builder &amp; live sync for Salesforce, HubSpot, and Zoho.
+              </p>
+            </div>
+            <Link
+              href="#integrations"
+              className="hark-pill-light inline-flex h-9 shrink-0 cursor-pointer items-center justify-center whitespace-nowrap rounded-full px-4 text-xs font-medium">
+              Explore
+            </Link>
+          </div>
+
+          {/* Main Editorial Wordmark / Headline */}
+          <h1 className="pb-1 font-serif text-[clamp(3.15rem,5.2vw,4.5rem)] leading-[1.1] tracking-[-0.025em] text-white [text-wrap:balance]">
+            <CohbyWordmark tone="light" suffix="forms" />
+          </h1>
+
+          {/* Calm Subtext (<= 20 words) */}
+          <p className="mt-4 max-w-[38ch] text-[17px] leading-[1.45] text-white/85">
+            A calmer way to collect answers, automate follow-ups, and sync every response to your stack.
+          </p>
+
+          {/* Hark-Style Stacked Pill Entry Actions */}
+          <div className="mt-9 w-full space-y-3">
+            <Link
+              href="/auth/signup"
+              className="hark-pill-light flex h-12 w-full cursor-pointer items-center justify-center gap-2.5 whitespace-nowrap rounded-full px-5 text-[15px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
+              <span>Get started</span>
+              <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
+            </Link>
+
+            <div className="grid grid-cols-2 gap-3">
+              <Link
+                href="/auth/login"
+                className="flex h-12 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-full border border-white/[0.1] bg-[#1e1f24]/85 px-4 text-[15px] font-medium text-white backdrop-blur-sm transition-[background-color,color,border-color,transform] duration-200 hover:border-white hover:bg-white hover:text-[#141414] active:scale-[0.97]">
+                <Mail className="h-4 w-4" strokeWidth={1.75} />
+                <span>Sign in</span>
+              </Link>
+              <Link
+                href="#pricing"
+                className="flex h-12 cursor-pointer items-center justify-center whitespace-nowrap rounded-full border border-white/[0.1] bg-[#1e1f24]/85 px-4 text-[15px] font-medium text-white backdrop-blur-sm transition-[background-color,color,border-color,transform] duration-200 hover:border-white hover:bg-white hover:text-[#141414] active:scale-[0.97]">
+                View pricing
+              </Link>
+            </div>
+          </div>
+
+          {/* Hairline Divider + Outlined Secondary Pill */}
+          <div className="my-6 flex w-full items-center gap-4">
+            <div className="h-px flex-1 bg-white/[0.1]" />
+            <span className="text-xs text-white/55">Try it live first</span>
+            <div className="h-px flex-1 bg-white/[0.1]" />
+          </div>
+
+          <Link
+            href="#interactive-demo"
+            className="flex h-12 w-full cursor-pointer items-center justify-center whitespace-nowrap rounded-full border border-white/[0.18] bg-transparent px-5 text-[15px] font-normal text-white/90 transition-[background-color,color,border-color,transform] duration-200 hover:border-white/40 hover:bg-white/[0.06] active:scale-[0.97]">
+            Preview an interactive form
+          </Link>
+
+          {/* Quiet Legal Microcopy */}
+          <p className="mt-8 max-w-[36ch] text-xs leading-relaxed text-[#b1bcd2]/70">
+            By continuing, you agree to our{" "}
+            <Link href="/terms" className="text-white/85 underline underline-offset-2 hover:text-white">
+              Terms of Service
+            </Link>{" "}
+            and{" "}
+            <Link href="/privacy" className="text-white/85 underline underline-offset-2 hover:text-white">
+              Privacy Policy
+            </Link>
+            .
+          </p>
+        </div>
       </div>
     </section>
   );

@@ -21,7 +21,7 @@ const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
           ref={ref}
           type={showPassword ? "text" : "password"}
           className={cn(
-            "flex h-10 w-full rounded-md border border-slate-300 bg-transparent px-3 py-2 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50",
+            "flex h-10 w-full rounded-xl border border-black/[0.12] bg-white px-3.5 py-2 text-sm text-[#141414] transition-colors duration-150 placeholder:text-[#647084] focus:border-[#141414] focus:outline-none focus:ring-2 focus:ring-[#141414]/10 disabled:cursor-not-allowed disabled:opacity-50",
             className
           )}
           {...rest}

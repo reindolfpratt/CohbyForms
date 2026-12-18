@@ -3,51 +3,71 @@
 @tailwind utilities;
 
 :root {
+  /* CohbyForms × Hark Editorial Design Tokens */
+  --hark-canvas: #141414;
+  --hark-surface: #1e1f24;
+  --hark-surface-elevated: #2a2b34;
+  --hark-paper: #f7f8fb;
+  --hark-pill-light: #f3f5fa;
+  --hark-border-dark: rgba(255, 255, 255, 0.08);
+  --hark-border-dark-strong: rgba(255, 255, 255, 0.14);
+  --hark-border-light: rgba(20, 20, 20, 0.08);
+  --hark-border-light-strong: rgba(20, 20, 20, 0.14);
+  --hark-ink-dark: #ffffff;
+  --hark-ink-silver: #b1bcd2;
+  --hark-ink-muted: #7b8499;
+  --hark-accent: #2e4fff;
+  --hark-accent-dark: #a6b4fa;
+
+  /* Motion Curves */
+  --ease-hark: cubic-bezier(0.24, 0.42, 0.42, 0.92);
+  --ease-out-expo: cubic-bezier(0.23, 1, 0.32, 1);
+
   /* Brand Colors */
-  --formbricks-brand: #038178;
+  --formbricks-brand: #141414;
 
   /* Fill Colors */
-  --formbricks-fill-primary: #fefefe;
-  --formbricks-fill-secondary: #0f172a;
-  --formbricks-fill-disabled: #e0e0e0;
+  --formbricks-fill-primary: #ffffff;
+  --formbricks-fill-secondary: #141414;
+  --formbricks-fill-disabled: #e6e8ef;
 
   /* Label Colors */
-  --formbricks-label-primary: #0f172a;
-  --formbricks-label-secondary: #384258;
-  --formbricks-label-disabled: #bdbdbd;
+  --formbricks-label-primary: #141414;
+  --formbricks-label-secondary: #525b6e;
+  --formbricks-label-disabled: #9ca3af;
 
   /* Border Colors */
-  --formbricks-border-primary: #e0e0e0;
-  --formbricks-border-secondary: #0f172a;
-  --formbricks-border-disabled: #ececec;
+  --formbricks-border-primary: rgba(20, 20, 20, 0.1);
+  --formbricks-border-secondary: #141414;
+  --formbricks-border-disabled: rgba(20, 20, 20, 0.06);
 
   /* Functional Colors */
-  --formbricks-focus: #1982fc;
-  --formbricks-error: #d13a3a;
+  --formbricks-focus: #2e4fff;
+  --formbricks-error: #df4f41;
 }
 
 .dark {
   /* Brand Colors */
-  --formbricks-brand: #038178;
+  --formbricks-brand: #a6b4fa;
 
   /* Fill Colors */
-  --formbricks-fill-primary: #0f172a;
-  --formbricks-fill-secondary: #e0e0e0;
-  --formbricks-fill-disabled: #394258;
+  --formbricks-fill-primary: #141414;
+  --formbricks-fill-secondary: #1e1f24;
+  --formbricks-fill-disabled: #2a2b34;
 
   /* Label Colors */
-  --formbricks-label-primary: #fefefe;
-  --formbricks-label-secondary: #f2f2f2;
-  --formbricks-label-disabled: #bdbdbd;
+  --formbricks-label-primary: #ffffff;
+  --formbricks-label-secondary: #b1bcd2;
+  --formbricks-label-disabled: #7b8499;
 
   /* Border Colors */
-  --formbricks-border-primary: #394258;
-  --formbricks-border-secondary: #e0e0e0;
-  --formbricks-border-disabled: #394258;
+  --formbricks-border-primary: rgba(255, 255, 255, 0.08);
+  --formbricks-border-secondary: rgba(255, 255, 255, 0.16);
+  --formbricks-border-disabled: rgba(255, 255, 255, 0.06);
 
   /* Functional Colors */
-  --formbricks-focus: #1982fc;
-  --formbricks-error: #d13a3a;
+  --formbricks-focus: #a6b4fa;
+  --formbricks-error: #df4f41;
 }
 
 @layer base {
@@ -264,5 +284,124 @@ input[type="range"]::-webkit-slider-thumb {
 
 .animate-bounce-slow {
   animation: bounce-slow 6s ease-in-out infinite;
+}
+
+/* Hark-inspired Progressive Edge-Blur Sticky Navigation */
+.hark-edge-blur {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  height: 112px;
+  z-index: -1;
+}
+
+.hark-edge-blur > div {
+  position: absolute;
+  inset: 0;
+}
+
+.hark-edge-blur-1 {
+  backdrop-filter: blur(0.6px);
+  -webkit-backdrop-filter: blur(0.6px);
+  mask-image: linear-gradient(to top, transparent 0%, black 18%, black 34%, transparent 52%);
+  -webkit-mask-image: linear-gradient(to top, transparent 0%, black 18%, black 34%, transparent 52%);
+}
+
+.hark-edge-blur-2 {
+  backdrop-filter: blur(1.4px);
+  -webkit-backdrop-filter: blur(1.4px);
+  mask-image: linear-gradient(to top, transparent 15%, black 32%, black 50%, transparent 68%);
+  -webkit-mask-image: linear-gradient(to top, transparent 15%, black 32%, black 50%, transparent 68%);
+}
+
+.hark-edge-blur-3 {
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  mask-image: linear-gradient(to top, transparent 30%, black 48%, black 66%, transparent 82%);
+  -webkit-mask-image: linear-gradient(to top, transparent 30%, black 48%, black 66%, transparent 82%);
+}
+
+.hark-edge-blur-4 {
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  mask-image: linear-gradient(to top, transparent 38%, black 60%, black 84%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to top, transparent 38%, black 60%, black 84%, transparent 100%);
+}
+
+.hark-edge-blur-5 {
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  mask-image: linear-gradient(to top, transparent 48%, black 75%, black 100%);
+  -webkit-mask-image: linear-gradient(to top, transparent 48%, black 75%, black 100%);
+}
+
+.hark-edge-blur-tint {
+  background: linear-gradient(
+    to bottom,
+    rgba(20, 20, 20, 0.96) 0%,
+    rgba(20, 20, 20, 0.88) 58%,
+    rgba(20, 20, 20, 0.45) 82%,
+    transparent 100%
+  );
+}
+
+/* Hark Pill Interaction Discipline */
+.hark-pill-dark {
+  background-color: #1e1f24;
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  transition:
+    background-color 240ms var(--ease-hark),
+    color 240ms var(--ease-hark),
+    border-color 240ms var(--ease-hark),
+    transform 140ms var(--ease-out-expo);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .hark-pill-dark:hover {
+    background-color: #ffffff;
+    color: #141414;
+    border-color: #ffffff;
+  }
+}
+
+.hark-pill-dark:active {
+  transform: scale(0.97);
+}
+
+.hark-pill-light {
+  background-color: #f3f5fa;
+  color: #141414;
+  border: 1px solid rgba(20, 20, 20, 0.08);
+  transition:
+    background-color 240ms var(--ease-hark),
+    color 240ms var(--ease-hark),
+    border-color 240ms var(--ease-hark),
+    transform 140ms var(--ease-out-expo);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .hark-pill-light:hover {
+    background-color: #ffffff;
+    color: #141414;
+  }
+}
+
+.hark-pill-light:active {
+  transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-float,
+  .animate-fade-in-up,
+  .animate-pulse-slow,
+  .animate-gradient-shift,
+  .animate-float-slow,
+  .animate-float-medium,
+  .animate-float-fast,
+  .animate-spin-slow,
+  .animate-bounce-slow {
+    animation: none !important;
+  }
 }
 
