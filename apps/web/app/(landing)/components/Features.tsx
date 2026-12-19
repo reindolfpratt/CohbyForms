@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpRight, Check, Globe, Layers, ShieldCheck, Sparkles, Workflow } from "lucide-react";
+import { Check, Globe, Layers, ShieldCheck, Workflow } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
@@ -12,7 +12,7 @@ const AI_PRESETS = [
     prompt: "Build a 3-step onboarding pulse with a follow-up for detractors",
     questions: [
       { kind: "NPS 0–10", text: "How smoothly did your workspace setup go?" },
-      { kind: "Conditional jump", text: "If score ≤ 6 → Ask what slowed the team down" },
+      { kind: "Conditional jump", text: "If score ≤ 6, ask what slowed the team down" },
       { kind: "Follow-up", text: "Send Slack alert + automated thank-you email" },
     ],
   },
@@ -212,8 +212,7 @@ export const Features = () => {
                 </div>
 
                 {/* Prompt Bar */}
-                <div className="flex items-center gap-3 rounded-2xl bg-white/95 px-4 py-3.5 text-[#141414] shadow-sm backdrop-blur-md">
-                  <Sparkles className="h-4 w-4 shrink-0 text-[#2e4fff]" strokeWidth={1.75} />
+                <div className="rounded-2xl bg-white/95 px-4 py-3.5 text-[#141414] shadow-sm backdrop-blur-md">
                   <p className="text-sm font-medium leading-snug">{activePreset.prompt}</p>
                 </div>
 
@@ -318,7 +317,7 @@ export const Features = () => {
                       key={row.source}
                       className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 rounded-xl border border-white/[0.06] bg-[#1e1f24]/70 px-4 py-3 text-sm">
                       <span className="truncate text-[#b1bcd2]">{row.source}</span>
-                      <ArrowUpRight className="h-3.5 w-3.5 text-[#7b8499]" />
+                      <span className="text-[11px] text-[#7b8499]">to</span>
                       <span className="truncate text-right font-mono text-xs text-white">{row.target}</span>
                     </div>
                   ))}
@@ -330,7 +329,7 @@ export const Features = () => {
                 <Link
                   href="/auth/signup"
                   className="font-medium text-white transition-colors hover:text-[#a6b4fa]">
-                  Connect your stack →
+                  Connect your stack
                 </Link>
               </div>
             </div>

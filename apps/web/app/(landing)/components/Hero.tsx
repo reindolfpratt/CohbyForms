@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Mail, Sparkles } from "lucide-react";
+import { Mail } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { CohbyMark, CohbyWordmark } from "@/modules/ui/components/logo";
@@ -61,23 +61,6 @@ export const Hero = () => {
 
         {/* Right: Calm Editorial Stack & Entry Card */}
         <div className="mx-auto flex w-full max-w-[440px] flex-col items-center text-center">
-          {/* Frosted Feature Banner Pill */}
-          <div className="mb-10 flex w-full items-center justify-between gap-3 rounded-2xl border border-white/[0.12] bg-[#141414]/45 p-2.5 pl-4 text-left backdrop-blur-md">
-            <div className="flex items-center gap-3">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/[0.12] bg-[#1e1f24] text-white">
-                <Sparkles className="h-4 w-4 text-[#a6b4fa]" strokeWidth={1.75} />
-              </span>
-              <p className="text-[13px] leading-[1.35] text-white/90">
-                New: AI Form Builder &amp; live sync for Salesforce, HubSpot, and Zoho.
-              </p>
-            </div>
-            <Link
-              href="#integrations"
-              className="hark-pill-light inline-flex h-9 shrink-0 cursor-pointer items-center justify-center whitespace-nowrap rounded-full px-4 text-xs font-medium">
-              Explore
-            </Link>
-          </div>
-
           {/* Main Editorial Wordmark / Headline */}
           <h1 className="pb-1 font-serif text-[clamp(3.15rem,5.2vw,4.5rem)] leading-[1.1] tracking-[-0.025em] text-white [text-wrap:balance]">
             <CohbyWordmark tone="light" suffix="forms" />
@@ -92,9 +75,8 @@ export const Hero = () => {
           <div className="mt-9 w-full space-y-3">
             <Link
               href="/auth/signup"
-              className="hark-pill-light flex h-12 w-full cursor-pointer items-center justify-center gap-2.5 whitespace-nowrap rounded-full px-5 text-[15px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
-              <span>Get started</span>
-              <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
+              className="hark-pill-light flex h-12 w-full cursor-pointer items-center justify-center whitespace-nowrap rounded-full px-5 text-[15px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
+              Get started
             </Link>
 
             <div className="grid grid-cols-2 gap-3">
