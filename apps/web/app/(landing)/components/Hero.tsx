@@ -4,6 +4,7 @@ import { Mail } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { CohbyMark, CohbyWordmark } from "@/modules/ui/components/logo";
+import { HeroFormCard } from "./HeroFormCard";
 
 export const Hero = () => {
   return (
@@ -29,11 +30,11 @@ export const Hero = () => {
 
       {/* 50/50 Split Hero Container */}
       <div className="relative z-10 mx-auto grid min-h-[100dvh] max-w-[1352px] grid-cols-1 items-center gap-8 px-6 pb-12 pt-24 lg:grid-cols-2 lg:gap-14 lg:px-10 lg:py-8">
-        {/* Left: Framed Editorial Lifestyle Visual Card */}
-        <div className="relative aspect-[4/5] w-full max-w-[620px] justify-self-center overflow-hidden rounded-[20px] border border-white/[0.12] bg-[#1e1f24] lg:aspect-auto lg:h-[min(86dvh,740px)] lg:max-w-none">
+        {/* Left: Framed Live Interactive CohbyForm Card over Warm Sunset Sky */}
+        <div className="relative flex min-h-[520px] w-full max-w-[620px] flex-col items-center justify-center justify-self-center overflow-hidden rounded-[20px] border border-white/[0.12] bg-[#1e1f24] px-5 py-20 sm:px-10 lg:h-[min(86dvh,740px)] lg:max-w-none">
           <Image
-            src="/images/hark/hero-editorial.jpg"
-            alt="Sunlit curved limestone arches casting diagonal afternoon shadows beside a narrow slit of twilight sky"
+            src="/images/hark/sky-peach.jpg"
+            alt=""
             fill
             priority
             sizes="(max-width: 1024px) 100vw, 50vw"
@@ -41,16 +42,21 @@ export const Hero = () => {
           />
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-black/15"
+            className="absolute inset-0 bg-gradient-to-t from-black/30 via-black/5 to-black/15"
           />
 
           {/* Top-Left Brand Mark */}
-          <div className="absolute left-6 top-6 flex h-10 w-10 items-center justify-center text-white drop-shadow-sm">
+          <div className="absolute left-6 top-6 z-10 flex h-10 w-10 items-center justify-center text-white drop-shadow-sm">
             <CohbyMark className="h-7 w-7" />
           </div>
 
+          {/* Interactive Live Form Experience */}
+          <div className="relative z-10 flex w-full justify-center">
+            <HeroFormCard />
+          </div>
+
           {/* Bottom-Left Solid White Pill Action */}
-          <div className="absolute bottom-6 left-6">
+          <div className="absolute bottom-6 left-6 z-10">
             <Link
               href="#features"
               className="hark-pill-light inline-flex h-11 cursor-pointer items-center justify-center whitespace-nowrap rounded-full px-6 text-sm font-medium shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
@@ -97,14 +103,14 @@ export const Hero = () => {
           {/* Hairline Divider + Outlined Secondary Pill */}
           <div className="my-6 flex w-full items-center gap-4">
             <div className="h-px flex-1 bg-white/[0.1]" />
-            <span className="text-xs text-white/55">Try it live first</span>
+            <span className="text-xs text-white/55">Connect your tools</span>
             <div className="h-px flex-1 bg-white/[0.1]" />
           </div>
 
           <Link
-            href="#interactive-demo"
+            href="#integrations"
             className="flex h-12 w-full cursor-pointer items-center justify-center whitespace-nowrap rounded-full border border-white/[0.18] bg-transparent px-5 text-[15px] font-normal text-white/90 transition-[background-color,color,border-color,transform] duration-200 hover:border-white/40 hover:bg-white/[0.06] active:scale-[0.97]">
-            Preview an interactive form
+            Explore CRM &amp; Sheets sync
           </Link>
 
           {/* Quiet Legal Microcopy */}

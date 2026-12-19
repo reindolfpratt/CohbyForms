@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { HeroFormCard } from "@/app/(landing)/components/HeroFormCard";
 import { CohbyMark, CohbyWordmark } from "@/modules/ui/components/logo";
 
 interface FormWrapperProps {
@@ -32,11 +33,11 @@ export const FormWrapper = ({ children }: FormWrapperProps) => {
 
       {/* 50/50 Editorial Split Container */}
       <div className="relative z-10 mx-auto grid min-h-dvh max-w-[1352px] grid-cols-1 items-center gap-10 px-6 py-10 lg:grid-cols-2 lg:gap-14 lg:px-10">
-        {/* Left: Sunlit Editorial Frame (Desktop) */}
-        <div className="relative hidden h-[min(86dvh,740px)] overflow-hidden rounded-[20px] border border-white/[0.12] bg-[#1e1f24] lg:block">
+        {/* Left: Live Form Showcase Frame (Desktop) */}
+        <div className="relative hidden h-[min(86dvh,740px)] flex-col items-center justify-center overflow-hidden rounded-[20px] border border-white/[0.12] bg-[#1e1f24] px-10 py-20 lg:flex">
           <Image
-            src="/images/hark/hero-editorial.jpg"
-            alt="Sunlit curved limestone arches casting diagonal afternoon shadows beside a narrow slit of twilight sky"
+            src="/images/hark/sky-peach.jpg"
+            alt=""
             fill
             priority
             sizes="50vw"
@@ -44,15 +45,20 @@ export const FormWrapper = ({ children }: FormWrapperProps) => {
           />
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-black/15"
+            className="absolute inset-0 bg-gradient-to-t from-black/30 via-black/5 to-black/15"
           />
           <Link
             href="/"
             aria-label="Back to CohbyForm home"
-            className="absolute left-6 top-6 flex h-10 w-10 items-center justify-center text-white transition-opacity hover:opacity-80">
+            className="absolute left-6 top-6 z-10 flex h-10 w-10 items-center justify-center text-white transition-opacity hover:opacity-80">
             <CohbyMark className="h-7 w-7" />
           </Link>
-          <div className="absolute bottom-6 left-6">
+
+          <div className="relative z-10 flex w-full justify-center">
+            <HeroFormCard />
+          </div>
+
+          <div className="absolute bottom-6 left-6 z-10">
             <Link
               href="/"
               className="hark-pill-light inline-flex h-10 cursor-pointer items-center justify-center whitespace-nowrap rounded-full px-5 text-xs font-medium shadow-sm">
