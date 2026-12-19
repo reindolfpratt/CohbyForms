@@ -36,7 +36,7 @@ export const FormWrapper = ({ children }: FormWrapperProps) => {
         <div className="relative hidden h-[min(86dvh,740px)] overflow-hidden rounded-[20px] border border-white/[0.12] bg-[#1e1f24] lg:block">
           <Image
             src="/images/hark/hero-editorial.jpg"
-            alt="Sunlit oak desk beside sheer linen curtains"
+            alt="Sunlit curved limestone arches casting diagonal afternoon shadows beside a narrow slit of twilight sky"
             fill
             priority
             sizes="50vw"

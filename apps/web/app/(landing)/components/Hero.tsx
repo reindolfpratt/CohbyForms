@@ -33,7 +33,7 @@ export const Hero = () => {
         <div className="relative aspect-[4/5] w-full max-w-[620px] justify-self-center overflow-hidden rounded-[20px] border border-white/[0.12] bg-[#1e1f24] lg:aspect-auto lg:h-[min(86dvh,740px)] lg:max-w-none">
           <Image
             src="/images/hark/hero-editorial.jpg"
-            alt="Sunlit oak studio desk with a laptop and ceramic espresso cup beside sheer linen curtains"
+            alt="Sunlit curved limestone arches casting diagonal afternoon shadows beside a narrow slit of twilight sky"
             fill
             priority
             sizes="(max-width: 1024px) 100vw, 50vw"
