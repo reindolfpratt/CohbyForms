@@ -23,6 +23,12 @@ type TResponseCreateResponse = {
 
 type TResponseUpdateResponse = Record<string, unknown> & TResponseQuota;
 
+const createFileTooLargeError = (): Error => {
+  const error = new Error("File size exceeds the size limit for your plan");
+  error.name = "FileTooLargeError";
+  return error;
+};
+
 // Simple API client using fetch
 export class ApiClient {
   readonly appUrl: string;
@@ -95,9 +101,20 @@ export class ApiClient {
       throw new Error(`Invalid file object`);
     }
 
+    // The server signs the upload for exactly this size
+    let blob: Blob;
+    try {
+      const binaryString = atob(file.base64.split(",")[1]);
+      blob = new Blob([Uint8Array.from(binaryString, (char) => char.charCodeAt(0))], { type: file.type });
+    } catch (err) {
+      console.error("Error reading file", err);
+      throw new Error("Error uploading file");
+    }
+
     const payload = {
       fileName: file.name,
       fileType: file.type,
+      fileSize: blob.size,
       allowedFileExtensions,
       surveyId,
     };
@@ -117,6 +134,9 @@ export class ApiClient {
           const err = new Error("Invalid file name");
           err.name = "InvalidFileNameError";
           throw err;
+        }
+        if (json.details?.fileSize) {
+          throw createFileTooLargeError();
         }
       }
 
@@ -139,10 +159,6 @@ export class ApiClient {
     let uploadResponse: Response;
 
     try {
-      const binaryString = atob(file.base64.split(",")[1]);
-      const uint8Array = Uint8Array.from([...binaryString].map((char) => char.charCodeAt(0)));
-      const blob = new Blob([uint8Array], { type: file.type });
-
       uploadResponse = await fetch(signedUrl, {
         method: "PUT",
         headers: {
@@ -159,9 +175,7 @@ export class ApiClient {
       const errorText = await uploadResponse.text();
 
       if (errorText.includes("EntityTooLarge")) {
-        const error = new Error("File size exceeds the size limit for your plan");
-        error.name = "FileTooLargeError";
-        throw error;
+        throw createFileTooLargeError();
       }
 
       throw new Error(`Upload failed with status: ${String(uploadResponse.status)}`);

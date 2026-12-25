@@ -75,5 +75,24 @@
     "value_must_equal": "Waarde moet gelijk zijn aan {value}",
     "value_must_not_contain": "Waarde mag {value} niet bevatten",
     "value_must_not_equal": "Waarde mag niet gelijk zijn aan {value}"
+  },
+  "save_progress": {
+    "cancel": "Annuleren",
+    "close": "Sluiten",
+    "copied": "Gekopieerd!",
+    "copy": "Kopiëren",
+    "copy_link_to_resume": "Kopieer deze link om later verder te gaan:",
+    "email_address": "E-mailadres",
+    "enter_email_to_resume": "Vul je e-mailadres in om een link te ontvangen waarmee je later verder kunt gaan.",
+    "error_occurred": "Er is iets misgegaan. Probeer het opnieuw.",
+    "link_sent": "Link verzonden! Controleer je inbox.",
+    "no_progress_to_save": "Er is nog niets om op te slaan. Beantwoord minstens één vraag.",
+    "not_available_in_preview": "Opslaan is niet beschikbaar in het voorbeeld.",
+    "progress_saved": "Je voortgang is opgeslagen!",
+    "save_and_continue": "Opslaan en later verdergaan",
+    "save_and_continue_later": "Opslaan en later verdergaan",
+    "send_link": "Link verzenden",
+    "sending": "Verzenden...",
+    "too_many_attempts": "Te veel pogingen. Probeer het later opnieuw."
   }
 }

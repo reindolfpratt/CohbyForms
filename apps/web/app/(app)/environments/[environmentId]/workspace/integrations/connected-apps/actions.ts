@@ -2,8 +2,9 @@
 
 import { z } from "zod";
 import { ZId } from "@formbricks/types/common";
-import { OperationNotAllowedError, ResourceNotFoundError, UnknownError } from "@formbricks/types/errors";
+import { ResourceNotFoundError, UnknownError } from "@formbricks/types/errors";
 import { TConnectedAppType, ZConnectedAppType } from "@formbricks/types/integration/connected-app";
+import { assertPaidPlan } from "@/lib/billing/plans";
 import { ComposioError } from "@/lib/composio/client";
 import { checkConnectedAppAccess } from "@/lib/connected-apps/access";
 import { retryDelivery } from "@/lib/connected-apps/delivery";
@@ -17,7 +18,6 @@ import {
   saveMapping,
   startConnection,
 } from "@/lib/connected-apps/service";
-import { getOrganization } from "@/lib/organization/service";
 import { getSurvey } from "@/lib/survey/service";
 import { authenticatedActionClient } from "@/lib/utils/action-client";
 import { AuthenticatedActionClientCtx } from "@/lib/utils/action-client/types/context";
@@ -40,11 +40,7 @@ export const startConnectionAction = authenticatedActionClient
   .action(async ({ ctx, parsedInput }) => {
     const organizationId = await checkConnectedAppAccess(ctx.user.id, parsedInput.environmentId);
 
-    const organization = await getOrganization(organizationId);
-    if (!organization) throw new ResourceNotFoundError("Organization", organizationId);
-    if (organization.billing.plan === "free") {
-      throw new OperationNotAllowedError("Integrations are not part of the free plan");
-    }
+    await assertPaidPlan(organizationId, "Integrations are not part of the free plan");
 
     return withReadableErrors(() => startConnection(parsedInput.environmentId, parsedInput.app));
   });

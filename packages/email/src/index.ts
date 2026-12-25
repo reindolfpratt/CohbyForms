@@ -4,6 +4,7 @@ export { NewEmailVerification } from "../emails/auth/new-email-verification";
 export { PasswordResetNotifyEmail } from "../emails/auth/password-reset-notify-email";
 export { InviteEmail } from "../emails/invite/invite-email";
 export { InviteAcceptedEmail } from "../emails/invite/invite-accepted-email";
+export { ResumeSurveyEmail } from "../emails/survey/resume-survey-email";
 export { LinkSurveyEmail } from "../emails/survey/link-survey-email";
 export { EmbedSurveyPreviewEmail } from "../emails/survey/embed-survey-preview-email";
 export { ResponseFinishedEmail } from "../emails/survey/response-finished-email";
@@ -23,6 +24,7 @@ export {
   renderInviteEmail,
   renderInviteAcceptedEmail,
   renderLinkSurveyEmail,
+  renderResumeSurveyEmail,
   renderEmbedSurveyPreviewEmail,
   renderResponseFinishedEmail,
   renderEmailCustomizationPreviewEmail,

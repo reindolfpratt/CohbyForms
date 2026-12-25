@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { responses } from "@/app/lib/api/response";
 import { TSessionAuthentication, withV1ApiWrapper } from "@/app/lib/api/with-api-logging";
+import { getIsEnvironmentOnPaidPlan } from "@/lib/billing/plans";
 import { SLACK_AUTH_URL, SLACK_CLIENT_ID, SLACK_CLIENT_SECRET } from "@/lib/constants";
 import { hasUserEnvironmentAccess } from "@/lib/environment/auth";
 import { createOAuthState } from "@/lib/integration/oauth-state";
@@ -25,6 +26,11 @@ export const GET = withV1ApiWrapper({
     if (!canUserAccessEnvironment) {
       return {
         response: responses.unauthorizedResponse(),
+      };
+    }
+    if (!(await getIsEnvironmentOnPaidPlan(environmentId))) {
+      return {
+        response: responses.forbiddenResponse("Integrations are not part of the free plan"),
       };
     }
 

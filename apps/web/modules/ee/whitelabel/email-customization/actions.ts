@@ -14,6 +14,7 @@ import {
   updateOrganizationEmailLogoUrl,
 } from "@/modules/ee/whitelabel/email-customization/lib/organization";
 import { sendEmailCustomizationPreviewEmail } from "@/modules/email";
+import { assertEmailSent } from "@/modules/email/lib/assert-email-sent";
 
 export const checkWhiteLabelPermission = async (organizationId: string) => {
   const organization = await getOrganization(organizationId);
@@ -118,12 +119,13 @@ export const sendTestEmailAction = authenticatedActionClient
 
     await checkWhiteLabelPermission(organization.id);
 
-    await sendEmailCustomizationPreviewEmail(
+    const isSent = await sendEmailCustomizationPreviewEmail(
       ctx.user.email,
       ctx.user.name,
       ctx.user.locale,
       organization?.whitelabel?.logoUrl || ""
     );
+    await assertEmailSent(isSent, ctx.user.locale);
 
     return { success: true };
   });

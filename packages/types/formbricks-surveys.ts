@@ -1,6 +1,6 @@
 import type { TJsEnvironmentStateSurvey, TJsFileUploadParams } from "./js";
 import type { TProjectStyling } from "./project";
-import type { TResponseData, TResponseHiddenFieldValue, TResponseUpdate } from "./responses";
+import type { TResponseData, TResponseHiddenFieldValue, TResponseTtc, TResponseUpdate } from "./responses";
 import type { TUploadFileConfig } from "./storage";
 import type { TSurveyStyling } from "./surveys/types";
 
@@ -34,6 +34,13 @@ export interface SurveyBaseProps {
   fullSizeCards?: boolean;
 }
 
+/** Answers of an unfinished response the respondent continues */
+export interface TSavedSurveyProgress {
+  data: TResponseData;
+  ttc: TResponseTtc;
+  blockId?: string;
+}
+
 export interface SurveyInlineProps extends SurveyBaseProps {
   containerId: string;
 }
@@ -61,6 +68,8 @@ export interface SurveyContainerProps extends Omit<SurveyBaseProps, "onFileUploa
   action?: string;
   singleUseId?: string;
   singleUseResponseId?: string;
+  savedProgress?: TSavedSurveyProgress;
+  isSaveProgressEnabled?: boolean;
   isWebEnvironment?: boolean;
   isSpamProtectionEnabled?: boolean;
   recaptchaSiteKey?: string;

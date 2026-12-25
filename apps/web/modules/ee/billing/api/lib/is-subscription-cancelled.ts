@@ -1,12 +1,6 @@
-import Stripe from "stripe";
 import { logger } from "@formbricks/logger";
-import { STRIPE_API_VERSION } from "@/lib/constants";
-import { env } from "@/lib/env";
 import { getOrganization } from "@/lib/organization/service";
-
-const stripe = new Stripe(env.STRIPE_SECRET_KEY!, {
-  apiVersion: STRIPE_API_VERSION,
-});
+import { getStripeClient } from "./stripe-client";
 
 export const isSubscriptionCancelled = async (
   organizationId: string
@@ -17,18 +11,14 @@ export const isSubscriptionCancelled = async (
   try {
     const organization = await getOrganization(organizationId);
     if (!organization) throw new Error("Team not found.");
-    let isNewTeam =
-      !organization.billing.stripeCustomerId ||
-      !(await stripe.customers.retrieve(organization.billing.stripeCustomerId));
-
-    if (!organization.billing.stripeCustomerId || isNewTeam) {
+    if (!organization.billing.stripeCustomerId) {
       return {
         cancelled: false,
         date: null,
       };
     }
 
-    const subscriptions = await stripe.subscriptions.list({
+    const subscriptions = await getStripeClient().subscriptions.list({
       customer: organization.billing.stripeCustomerId,
     });
 

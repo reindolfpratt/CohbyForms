@@ -75,5 +75,24 @@
     "value_must_equal": "値は{value}と等しい必要があります",
     "value_must_not_contain": "値に{value}を含めることはできません",
     "value_must_not_equal": "値は{value}と等しくない必要があります"
+  },
+  "save_progress": {
+    "cancel": "キャンセル",
+    "close": "閉じる",
+    "copied": "コピーしました！",
+    "copy": "コピー",
+    "copy_link_to_resume": "後で再開するには、このリンクをコピーしてください：",
+    "email_address": "メールアドレス",
+    "enter_email_to_resume": "後で再開するためのリンクを受け取るメールアドレスを入力してください。",
+    "error_occurred": "問題が発生しました。もう一度お試しください。",
+    "link_sent": "リンクを送信しました。受信トレイをご確認ください。",
+    "no_progress_to_save": "保存する内容がまだありません。少なくとも1つの質問に回答してください。",
+    "not_available_in_preview": "プレビューでは保存できません。",
+    "progress_saved": "回答内容を保存しました！",
+    "save_and_continue": "保存して後で続ける",
+    "save_and_continue_later": "保存して後で続ける",
+    "send_link": "リンクを送信",
+    "sending": "送信中...",
+    "too_many_attempts": "試行回数が多すぎます。後でもう一度お試しください。"
   }
 }

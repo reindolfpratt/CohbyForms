@@ -110,6 +110,9 @@ RUN mkdir -p ./packages/database/migrations && chown -R nextjs:nextjs ./packages
 COPY --from=installer /app/packages/database/schema.prisma ./packages/database/schema.prisma
 RUN chown nextjs:nextjs ./packages/database/schema.prisma && chmod 644 ./packages/database/schema.prisma
 
+COPY --from=installer /app/packages/database/baseline ./packages/database/baseline
+RUN chown -R nextjs:nextjs ./packages/database/baseline && chmod -R 755 ./packages/database/baseline
+
 COPY --from=installer /app/packages/database/dist ./packages/database/dist
 RUN chown -R nextjs:nextjs ./packages/database/dist && chmod -R 755 ./packages/database/dist
 

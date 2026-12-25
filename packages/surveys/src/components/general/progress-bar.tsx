@@ -4,7 +4,7 @@ import { Progress } from "@/components/general/progress";
 
 interface ProgressBarProps {
   survey: TJsEnvironmentStateSurvey;
-  blockId: string;
+  blockId: string | undefined;
 }
 
 export function ProgressBar({ survey, blockId }: ProgressBarProps) {
@@ -31,7 +31,7 @@ export function ProgressBar({ survey, blockId }: ProgressBarProps) {
   const progressValue = useMemo(() => {
     if (blockId === "start") {
       return 0;
-    } else if (endingCardIds.includes(blockId)) {
+    } else if (blockId && endingCardIds.includes(blockId)) {
       return 1;
     }
     return calculateProgress(currentBlockIdx);

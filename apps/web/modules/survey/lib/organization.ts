@@ -2,6 +2,7 @@ import { Organization, Prisma } from "@prisma/client";
 import { cache as reactCache } from "react";
 import { prisma } from "@formbricks/database";
 import { DatabaseError, ResourceNotFoundError } from "@formbricks/types/errors";
+import { isPaidPlan } from "@/lib/billing/plans";
 
 export const getOrganizationIdFromEnvironmentId = reactCache(
   async (environmentId: string): Promise<string> => {
@@ -28,6 +29,10 @@ export const getOrganizationIdFromEnvironmentId = reactCache(
   }
 );
 
+/**
+ * The AI settings of an organization. `isAIEnabled` is only true on a paid plan with the switch turned on.
+ * The keys in `aiConfig` are encrypted. Never pass `aiConfig` to a client component.
+ */
 export const getOrganizationAIKeys = reactCache(
   async (
     organizationId: string
@@ -44,62 +49,24 @@ export const getOrganizationAIKeys = reactCache(
         },
       });
 
-      if (organization) {
-        const org = organization as any;
-        const isFreePlan = org.billing?.plan === "free";
+      if (!organization) return null;
 
-        return {
-          ...org,
-          isAIEnabled: !isFreePlan,
-        };
-      }
-
-      return null;
+      return {
+        ...organization,
+        isAIEnabled: organization.isAIEnabled && isPaidPlan(organization.billing.plan),
+      };
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError) {
-        // If the AI columns are missing (migration not yet run), return safe defaults
-        if (
-          error.code === "P2011" ||
-          error.code === "P2025" ||
-          error.code === "P2022" ||
-          error.code === "P1009" ||
-          error.message.includes("isAIEnabled") ||
-          error.message.includes("aiConfig")
-        ) {
-          const org = await prisma.organization.findUnique({
-            where: { id: organizationId },
-            select: { billing: true },
-          });
-          if (!org) return null;
-          return {
-            isAIEnabled: false,
-            billing: org.billing,
-            aiConfig: { providers: [] },
-          } as any;
-        }
         throw new DatabaseError(error.message);
-      }
-
-      // Catch any other error that might occur if the column doesn't exist in DB yet.
-      if (
-        error instanceof Error &&
-        (error.message.includes("isAIEnabled") ||
-          error.message.includes("aiConfig") ||
-          error.message.includes("Unknown column"))
-      ) {
-        const org = await prisma.organization.findUnique({
-          where: { id: organizationId },
-          select: { billing: true },
-        });
-        if (!org) return null;
-        return {
-          isAIEnabled: false,
-          billing: org.billing,
-          aiConfig: { providers: [] },
-        } as any;
       }
 
       throw error;
     }
   }
 );
+
+/** Whether "Build with AI" can be offered: paid plan, switched on and at least one key saved */
+export const getIsAIBuilderAvailable = async (organizationId: string): Promise<boolean> => {
+  const organization = await getOrganizationAIKeys(organizationId);
+  return Boolean(organization?.isAIEnabled && organization.aiConfig?.providers?.length);
+};

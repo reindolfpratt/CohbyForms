@@ -3,7 +3,9 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import toast from "react-hot-toast";
-import { TOrganizationAIConfig } from "@formbricks/types/organizations";
+import { useTranslation } from "react-i18next";
+import { TOrganizationAIProviderId } from "@formbricks/types/organizations";
+import { getFormattedErrorMessage } from "@/lib/utils/helper";
 import { updateOrganizationAISettingsAction } from "@/modules/ai/settings-actions";
 import { Button } from "@/modules/ui/components/button";
 import { Input } from "@/modules/ui/components/input";
@@ -14,55 +16,68 @@ import { SettingsCard } from "../../../components/SettingsCard";
 interface AISettingsFormProps {
   organizationId: string;
   initialIsAIEnabled: boolean;
-  initialAIConfig: TOrganizationAIConfig;
+  initialSavedKeys: TOrganizationAIProviderId[];
 }
+
+const PROVIDERS: { id: TOrganizationAIProviderId; label: string; placeholder: string }[] = [
+  { id: "openai", label: "OpenAI API Key", placeholder: "sk-..." },
+  { id: "anthropic", label: "Anthropic (Claude) API Key", placeholder: "sk-ant-..." },
+  { id: "google", label: "Google AI (Gemini) API Key", placeholder: "AIza..." },
+];
+
+const EMPTY_KEYS: Record<TOrganizationAIProviderId, string> = { openai: "", anthropic: "", google: "" };
 
 export const AISettingsForm = ({
   organizationId,
   initialIsAIEnabled,
-  initialAIConfig,
+  initialSavedKeys,
 }: AISettingsFormProps) => {
+  const { t } = useTranslation();
   const [isAIEnabled, setIsAIEnabled] = useState(initialIsAIEnabled);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [savedKeys, setSavedKeys] = useState(initialSavedKeys);
+  const [keysToRemove, setKeysToRemove] = useState<TOrganizationAIProviderId[]>([]);
 
-  const providers = initialAIConfig?.providers ?? [];
-  const openaiProvider = providers.find((p) => p.id === "openai");
-  const anthropicProvider = providers.find((p) => p.id === "anthropic");
-  const googleProvider = providers.find((p) => p.id === "google");
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { isSubmitting },
+  } = useForm({ defaultValues: EMPTY_KEYS });
 
-  const { register, handleSubmit } = useForm({
-    defaultValues: {
-      openaiKey: openaiProvider?.apiKey || "",
-      anthropicKey: anthropicProvider?.apiKey || "",
-      googleKey: googleProvider?.apiKey || "",
-    },
-  });
+  const toggleRemoval = (id: TOrganizationAIProviderId) => {
+    setKeysToRemove((ids) => (ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id]));
+  };
 
-  const onSubmit = async (data: any) => {
-    setIsSubmitting(true);
+  const onSubmit = async (values: typeof EMPTY_KEYS) => {
+    // An empty field leaves the saved key alone
+    const keyChange = (id: TOrganizationAIProviderId) =>
+      keysToRemove.includes(id) ? null : values[id].trim() || undefined;
+
     try {
-      const providers: any[] = [];
-      if (data.openaiKey) {
-        providers.push({ id: "openai", apiKey: data.openaiKey });
+      const result = await updateOrganizationAISettingsAction({
+        organizationId,
+        isAIEnabled,
+        keys: {
+          openai: keyChange("openai"),
+          anthropic: keyChange("anthropic"),
+          google: keyChange("google"),
+        },
+      });
+      if (!result?.data) {
+        toast.error(getFormattedErrorMessage(result));
+        return;
       }
-      if (data.anthropicKey) {
-        providers.push({ id: "anthropic", apiKey: data.anthropicKey });
-      }
-      if (data.googleKey) {
-        providers.push({ id: "google", apiKey: data.googleKey });
-      }
-
-      await updateOrganizationAISettingsAction(organizationId, isAIEnabled, { providers: providers as any });
+      setSavedKeys(result.data.savedKeys);
+      setKeysToRemove([]);
+      reset(EMPTY_KEYS);
       toast.success("AI settings updated successfully.");
-    } catch (error: any) {
-      toast.error(error.message);
-    } finally {
-      setIsSubmitting(false);
+    } catch {
+      toast.error(t("common.something_went_wrong"));
     }
   };
 
   return (
-    <div className="max-w-4xl space-y-4">
+    <form onSubmit={handleSubmit(onSubmit)} className="max-w-4xl space-y-4">
       <SettingsCard
         title="Enable AI Features"
         description="Toggle AI capabilities for this organization. This enables features like building surveys from prompts.">
@@ -72,39 +87,46 @@ export const AISettingsForm = ({
         </div>
       </SettingsCard>
 
-      <form onSubmit={handleSubmit(onSubmit)}>
-        <SettingsCard
-          title="AI API Keys"
-          description="Enter your API keys for the AI providers you want to use. These keys are encrypted at rest.">
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="openaiKey">OpenAI API Key (GPT-4o)</Label>
-              <Input id="openaiKey" type="password" placeholder="sk-..." {...register("openaiKey")} />
-            </div>
+      <SettingsCard
+        title="AI API Keys"
+        description="Enter your API keys for the AI providers you want to use. These keys are encrypted at rest.">
+        <div className="space-y-4">
+          {PROVIDERS.map(({ id, label, placeholder }) => {
+            const isSaved = savedKeys.includes(id);
+            const isMarkedForRemoval = keysToRemove.includes(id);
 
-            <div className="space-y-2">
-              <Label htmlFor="anthropicKey">Anthropic API Key (Claude 3.5 Sonnet)</Label>
-              <Input
-                id="anthropicKey"
-                type="password"
-                placeholder="sk-ant-..."
-                {...register("anthropicKey")}
-              />
-            </div>
+            return (
+              <div key={id} className="space-y-2">
+                <Label htmlFor={`${id}-key`}>{label}</Label>
+                <div className="flex items-center gap-2">
+                  <Input
+                    id={`${id}-key`}
+                    type="password"
+                    autoComplete="off"
+                    placeholder={isSaved ? t("environments.settings.ai.key_saved") : placeholder}
+                    disabled={isMarkedForRemoval}
+                    {...register(id)}
+                  />
+                  {isSaved && (
+                    <Button type="button" variant="secondary" size="sm" onClick={() => toggleRemoval(id)}>
+                      {isMarkedForRemoval ? t("common.cancel") : t("common.remove")}
+                    </Button>
+                  )}
+                </div>
+                {isMarkedForRemoval && (
+                  <p className="text-sm text-slate-500">
+                    {t("environments.settings.ai.key_will_be_removed")}
+                  </p>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </SettingsCard>
 
-            <div className="space-y-2">
-              <Label htmlFor="googleKey">Google AI (Gemini) API Key</Label>
-              <Input id="googleKey" type="password" placeholder="AIza..." {...register("googleKey")} />
-            </div>
-
-            <div className="pt-2">
-              <Button type="submit" size="sm" loading={isSubmitting}>
-                Save AI Settings
-              </Button>
-            </div>
-          </div>
-        </SettingsCard>
-      </form>
-    </div>
+      <Button type="submit" size="sm" loading={isSubmitting}>
+        Save AI Settings
+      </Button>
+    </form>
   );
 };

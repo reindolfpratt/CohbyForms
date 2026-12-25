@@ -43,7 +43,9 @@ export const InviteMembers = ({ IS_SMTP_CONFIGURED, organizationId }: InviteMemb
           name: member.name,
           organizationId,
         });
-        if (inviteResponse?.data) {
+        if (inviteResponse?.data && !inviteResponse.data.isEmailSent) {
+          toast.error(`${member.email}: ${t("environments.settings.general.invite_email_not_sent")}`);
+        } else if (inviteResponse?.data) {
           toast.success(`${t("setup.invite.invitation_sent_to")} ${member.email}!`);
         } else {
           const errorMessage = getFormattedErrorMessage(inviteResponse);

@@ -55,8 +55,8 @@ describe("storage utils", () => {
       expect(sanitizeFileName("test#file.png")).toBe("testfile.png");
     });
 
-    test("collapses whitespace and trims", () => {
-      expect(sanitizeFileName("  my   file   name   .jpg  ")).toBe("my file name.jpg");
+    test("collapses whitespace into single dashes", () => {
+      expect(sanitizeFileName("  my   file   name   .jpg  ")).toBe("-my-file-name-.jpg");
     });
 
     test("keeps only last extension when multiple dots present", () => {

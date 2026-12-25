@@ -28,6 +28,7 @@ interface BlockConditionalProps {
   languageCode: string;
   prefilledResponseData?: TResponseData;
   skipPrefilled?: boolean;
+  onPrefilled?: () => void;
   ttc: TResponseTtc;
   setTtc: (ttc: TResponseTtc) => void;
   surveyId: string;
@@ -51,6 +52,7 @@ export function BlockConditional({
   languageCode,
   prefilledResponseData,
   skipPrefilled,
+  onPrefilled,
   ttc,
   setTtc,
   surveyId,
@@ -104,6 +106,8 @@ export function BlockConditional({
   // Handle prefilling at block level (both skipPrefilled and regular prefilling)
   useEffect(() => {
     if (prefilledResponseData) {
+      onPrefilled?.();
+
       // Collect all prefilled values for elements in this block
       const prefilledData: TResponseData = {};
       let hasAnyPrefilled = false;

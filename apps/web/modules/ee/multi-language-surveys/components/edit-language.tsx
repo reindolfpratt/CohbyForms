@@ -29,6 +29,7 @@ interface EditLanguageProps {
   locale: TUserLocale;
   isReadOnly: boolean;
   isMultiLanguageAllowed: boolean;
+  environmentId: string;
 }
 
 const checkIfDuplicateExists = (arr: string[]) => {
@@ -79,7 +80,13 @@ const validateLanguages = (languages: Language[], t: TFunction) => {
   return true;
 };
 
-export function EditLanguage({ project, locale, isReadOnly, isMultiLanguageAllowed }: EditLanguageProps) {
+export function EditLanguage({
+  project,
+  locale,
+  isReadOnly,
+  isMultiLanguageAllowed,
+  environmentId,
+}: EditLanguageProps) {
   const { t } = useTranslation();
   const [languages, setLanguages] = useState<Language[]>(project.languages);
   const [isEditing, setIsEditing] = useState(false);
@@ -256,7 +263,12 @@ export function EditLanguage({ project, locale, isReadOnly, isMultiLanguageAllow
           description={t(
             "environments.settings.general.use_multi_language_surveys_with_a_higher_plan_description"
           )}
-          buttons={[]}
+          buttons={[
+            {
+              text: t("common.start_free_trial"),
+              href: `/environments/${environmentId}/settings/billing`,
+            },
+          ]}
         />
       )}
     </>

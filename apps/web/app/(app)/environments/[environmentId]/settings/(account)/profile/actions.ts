@@ -19,6 +19,7 @@ import { applyRateLimit } from "@/modules/core/rate-limit/helpers";
 import { rateLimitConfigs } from "@/modules/core/rate-limit/rate-limit-configs";
 import { withAuditLogging } from "@/modules/ee/audit-logs/lib/handler";
 import { sendForgotPasswordEmail, sendVerificationNewEmail } from "@/modules/email";
+import { assertEmailSent } from "@/modules/email/lib/assert-email-sent";
 
 function buildUserUpdatePayload(parsedInput: any): TUserUpdateInput {
   return {
@@ -58,7 +59,10 @@ async function handleEmailUpdate({
     payload.email = inputEmail;
     await updateBrevoCustomer({ id: ctx.user.id, email: inputEmail });
   } else {
-    await sendVerificationNewEmail(ctx.user.id, inputEmail, ctx.user.locale);
+    await assertEmailSent(
+      await sendVerificationNewEmail(ctx.user.id, inputEmail, ctx.user.locale),
+      ctx.user.locale
+    );
   }
   return payload;
 }
@@ -102,7 +106,7 @@ export const resetPasswordAction = authenticatedActionClient.action(
         throw new OperationNotAllowedError("Password reset is not allowed for this user.");
       }
 
-      await sendForgotPasswordEmail(ctx.user);
+      await assertEmailSent(await sendForgotPasswordEmail(ctx.user), ctx.user.locale);
 
       ctx.auditLoggingCtx.userId = ctx.user.id;
 

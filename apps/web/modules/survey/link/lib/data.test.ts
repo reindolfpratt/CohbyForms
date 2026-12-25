@@ -274,6 +274,7 @@ describe("data", () => {
           finished: true,
           createdAt: true,
           data: true,
+          ttc: true,
         },
       });
     });
@@ -394,6 +395,7 @@ describe("data", () => {
         select: {
           id: true,
           finished: true,
+          data: true,
         },
       });
     });

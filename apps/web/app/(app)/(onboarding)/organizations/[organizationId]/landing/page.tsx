@@ -4,9 +4,9 @@ import { ProjectAndOrgSwitch } from "@/app/(app)/environments/[environmentId]/co
 import { IS_FORMBRICKS_CLOUD } from "@/lib/constants";
 import { getMembershipByUserIdOrganizationId } from "@/lib/membership/service";
 import { getAccessFlags } from "@/lib/membership/utils";
+import { getCanCreateOrganizations } from "@/lib/organization/access";
 import { getUser } from "@/lib/user/service";
 import { getTranslate } from "@/lingodotdev/server";
-import { getIsMultiOrgEnabled } from "@/modules/ee/license-check/lib/utils";
 import { getOrganizationAuth } from "@/modules/organization/lib/utils";
 import { Header } from "@/modules/ui/components/header";
 
@@ -23,7 +23,7 @@ const Page = async (props) => {
   const user = await getUser(session.user.id);
   if (!user) return notFound();
 
-  const isMultiOrgEnabled = await getIsMultiOrgEnabled();
+  const isMultiOrgEnabled = await getCanCreateOrganizations();
 
   const membership = await getMembershipByUserIdOrganizationId(session.user.id, organization.id);
   const { isMember } = getAccessFlags(membership?.role);

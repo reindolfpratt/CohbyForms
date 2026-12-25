@@ -13,11 +13,11 @@ import { StackedCard } from "./stacked-card";
 // offset > 0 -> Blocks that aren't answered yet
 interface StackedCardsContainerProps {
   cardArrangement: TCardArrangementOptions;
-  currentBlockId: string;
+  currentBlockId: string | undefined;
   survey: TJsEnvironmentStateSurvey;
   getCardContent: (blockIdx: number, offset: number) => JSX.Element | undefined;
   styling: TProjectStyling | TSurveyStyling;
-  setBlockId: (blockId: string) => void;
+  onReset: () => void;
   shouldResetBlockId?: boolean;
   fullSizeCards: boolean;
   placement?: TPlacement;
@@ -29,7 +29,7 @@ export function StackedCardsContainer({
   survey,
   getCardContent,
   styling,
-  setBlockId,
+  onReset,
   shouldResetBlockId = true,
   fullSizeCards = false,
   placement = "bottomRight",
@@ -49,7 +49,7 @@ export function StackedCardsContainer({
   const blockIdxTemp = useMemo(() => {
     if (currentBlockId === "start") return survey.welcomeCard.enabled ? -1 : 0;
 
-    if (!survey.blocks.map((block) => block.id).includes(currentBlockId)) {
+    if (!survey.blocks.some((block) => block.id === currentBlockId)) {
       return survey.blocks.length;
     }
 
@@ -137,7 +137,7 @@ export function StackedCardsContainer({
   // Reset block progress, when card arrangement changes
   useEffect(() => {
     if (shouldResetBlockId) {
-      setBlockId(survey.welcomeCard.enabled ? "start" : survey.blocks[0].id);
+      onReset();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- Only update when cardArrangement changes
   }, [cardArrangement]);

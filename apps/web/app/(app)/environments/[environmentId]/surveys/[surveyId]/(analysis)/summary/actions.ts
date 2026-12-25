@@ -15,6 +15,7 @@ import { generatePersonalLinks } from "@/modules/ee/contacts/lib/contacts";
 import { getIsContactsEnabled } from "@/modules/ee/license-check/lib/utils";
 import { getOrganizationLogoUrl } from "@/modules/ee/whitelabel/email-customization/lib/organization";
 import { sendEmbedSurveyPreviewEmail } from "@/modules/email";
+import { assertEmailSent } from "@/modules/email/lib/assert-email-sent";
 import { deleteResponsesAndDisplaysForSurvey } from "./lib/survey";
 
 const ZSendEmbedSurveyPreviewEmailAction = z.object({
@@ -54,13 +55,16 @@ export const sendEmbedSurveyPreviewEmailAction = authenticatedActionClient
       .replaceAll("?preview=true&;", "?")
       .replaceAll("?preview=true", "");
 
-    return await sendEmbedSurveyPreviewEmail(
+    const isSent = await sendEmbedSurveyPreviewEmail(
       ctx.user.email,
       emailHtml,
       survey.environmentId,
       ctx.user.locale,
       organizationLogoUrl || ""
     );
+    await assertEmailSent(isSent, ctx.user.locale);
+
+    return true;
   });
 
 const ZResetSurveyAction = z.object({

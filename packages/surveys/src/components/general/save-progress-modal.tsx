@@ -2,12 +2,17 @@ import { JSX } from "preact";
 import { useState } from "preact/hooks";
 import { useTranslation } from "react-i18next";
 
+export type TPrepareSaveResult =
+  | { ok: true; responseId: string; blockId?: string }
+  | { ok: false; reason: "preview" | "empty" | "failed" };
+
 interface SaveProgressModalProps {
   open: boolean;
   setOpen: (open: boolean) => void;
   surveyId: string;
-  responseId?: string;
-  saveProgressApiUrl?: string;
+  /** Stores the answers entered so far and tells which response they belong to */
+  prepareSave: () => Promise<TPrepareSaveResult>;
+  saveProgressApiUrl: string;
 }
 
 interface SaveProgressResponse {
@@ -21,8 +26,8 @@ export const SaveProgressModal = ({
   open,
   setOpen,
   surveyId,
-  responseId,
-  saveProgressApiUrl = "/api/v1/client/save-progress",
+  prepareSave,
+  saveProgressApiUrl,
 }: SaveProgressModalProps) => {
   const { t } = useTranslation();
   const [email, setEmail] = useState("");
@@ -35,22 +40,37 @@ export const SaveProgressModal = ({
 
   const handleSave = async (e: JSX.TargetedEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!responseId) {
-      setError(
-        t("common.no_progress_to_save", "No progress to save yet. Please answer at least one question.")
-      );
-      return;
-    }
-
     setLoading(true);
     setError("");
 
     try {
+      const prepared = await prepareSave();
+
+      if (!prepared.ok) {
+        const messages = {
+          preview: t("save_progress.not_available_in_preview"),
+          empty: t("save_progress.no_progress_to_save"),
+          failed: t("save_progress.error_occurred"),
+        };
+        setError(messages[prepared.reason]);
+        return;
+      }
+
       const res = await fetch(saveProgressApiUrl, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ surveyId, responseId, email }),
+        body: JSON.stringify({
+          surveyId,
+          responseId: prepared.responseId,
+          blockId: prepared.blockId,
+          email,
+        }),
       });
+
+      if (res.status === 429) {
+        setError(t("save_progress.too_many_attempts"));
+        return;
+      }
 
       if (!res.ok) {
         throw new Error("Failed to save progress");
@@ -60,8 +80,8 @@ export const SaveProgressModal = ({
       setSuccess(true);
       setResumeLink(data.resumeLink || null);
       setEmailSent(data.emailSent || false);
-    } catch (err) {
-      setError(t("common.error_occurred", "An error occurred. Please try again."));
+    } catch {
+      setError(t("save_progress.error_occurred"));
     } finally {
       setLoading(false);
     }
@@ -73,7 +93,7 @@ export const SaveProgressModal = ({
         await navigator.clipboard.writeText(resumeLink);
         setLinkCopied(true);
         setTimeout(() => setLinkCopied(false), 2000);
-      } catch (err) {
+      } catch {
         // Fallback for older browsers
         const textArea = document.createElement("textarea");
         textArea.value = resumeLink;
@@ -87,29 +107,32 @@ export const SaveProgressModal = ({
     }
   };
 
+  // Answers may change after saving, so opening the dialog again always starts a new save
+  const handleClose = () => {
+    setOpen(false);
+    setSuccess(false);
+    setError("");
+    setResumeLink(null);
+    setEmailSent(false);
+  };
+
   if (!open) return null;
 
   return (
     <div
       className="fixed inset-0 z-[1001] flex items-center justify-center bg-black/50 p-4 transition-opacity"
-      onClick={() => setOpen(false)}
+      onClick={() => handleClose()}
       aria-modal="true"
+      aria-label={t("save_progress.save_and_continue_later")}
       role="dialog">
       <div
         className="bg-survey-bg relative w-full max-w-md rounded-lg shadow-xl ring-1 ring-slate-900/5 transition-all"
         onClick={(e) => e.stopPropagation()}>
         <div className="p-6">
           <div className="mb-4">
-            <h2 className="text-heading text-xl font-bold">
-              {t("common.save_and_continue_later", "Save & Continue Later")}
-            </h2>
+            <h2 className="text-heading text-xl font-bold">{t("save_progress.save_and_continue_later")}</h2>
             {!success && (
-              <p className="text-subheading mt-2 text-sm">
-                {t(
-                  "common.enter_email_to_resume",
-                  "Enter your email to receive a link to resume your form later."
-                )}
-              </p>
+              <p className="text-subheading mt-2 text-sm">{t("save_progress.enter_email_to_resume")}</p>
             )}
           </div>
 
@@ -125,17 +148,13 @@ export const SaveProgressModal = ({
                 </svg>
               </div>
               <p className="text-heading mb-4 font-medium">
-                {emailSent
-                  ? t("common.link_sent", "Link sent! Check your inbox.")
-                  : t("common.progress_saved", "Your progress has been saved!")}
+                {emailSent ? t("save_progress.link_sent") : t("save_progress.progress_saved")}
               </p>
 
               {/* Show resume link if email wasn't sent */}
               {!emailSent && resumeLink && (
                 <div className="mb-4 rounded-lg bg-slate-100 p-3 text-left">
-                  <p className="text-subheading mb-2 text-xs">
-                    {t("common.copy_link_to_resume", "Copy this link to resume later:")}
-                  </p>
+                  <p className="text-subheading mb-2 text-xs">{t("save_progress.copy_link_to_resume")}</p>
                   <div className="flex items-center gap-2">
                     <input
                       type="text"
@@ -147,7 +166,7 @@ export const SaveProgressModal = ({
                       type="button"
                       onClick={handleCopyLink}
                       className="shrink-0 rounded bg-slate-900 px-3 py-1 text-xs font-medium text-white hover:bg-slate-800">
-                      {linkCopied ? t("common.copied", "Copied!") : t("common.copy", "Copy")}
+                      {linkCopied ? t("save_progress.copied") : t("save_progress.copy")}
                     </button>
                   </div>
                 </div>
@@ -156,19 +175,19 @@ export const SaveProgressModal = ({
               <button
                 type="button"
                 className="bg-brand text-on-brand focus:ring-focus focus:outline-hidden w-full rounded-md px-4 py-2 font-medium hover:opacity-90 focus:ring-2 focus:ring-offset-2"
-                onClick={() => setOpen(false)}>
-                {t("common.close", "Close")}
+                onClick={() => handleClose()}>
+                {t("save_progress.close")}
               </button>
             </div>
           ) : (
             <form onSubmit={handleSave}>
               <div className="space-y-4">
                 <div>
-                  <label htmlFor="email" className="text-heading block text-sm font-medium">
-                    {t("common.email_address", "Email address")}
+                  <label htmlFor="save-progress-email" className="text-heading block text-sm font-medium">
+                    {t("save_progress.email_address")}
                   </label>
                   <input
-                    id="email"
+                    id="save-progress-email"
                     type="email"
                     placeholder="name@example.com"
                     required
@@ -184,14 +203,14 @@ export const SaveProgressModal = ({
                   <button
                     type="button"
                     className="text-heading hover:bg-input-bg focus:ring-focus focus:outline-hidden rounded-md px-4 py-2 text-sm font-medium focus:ring-2 focus:ring-offset-2"
-                    onClick={() => setOpen(false)}>
-                    {t("common.cancel", "Cancel")}
+                    onClick={() => handleClose()}>
+                    {t("save_progress.cancel")}
                   </button>
                   <button
                     type="submit"
                     className="bg-brand text-on-brand focus:ring-focus focus:outline-hidden rounded-md px-4 py-2 text-sm font-medium hover:opacity-90 focus:ring-2 focus:ring-offset-2 disabled:opacity-50"
                     disabled={loading}>
-                    {loading ? t("common.sending", "Sending...") : t("common.send_link", "Send Link")}
+                    {loading ? t("save_progress.sending") : t("save_progress.send_link")}
                   </button>
                 </div>
               </div>

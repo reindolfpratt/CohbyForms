@@ -78,12 +78,7 @@ describe("storage service", () => {
 
       vi.mocked(getSignedUploadUrl).mockResolvedValue(mockSignedUrlResponse);
 
-      const result = await getSignedUrlForUpload(
-        "test-image.jpg",
-        "env-123",
-        "image/jpeg",
-        "public" as TAccessType
-      );
+      const result = await getSignedUrlForUpload("test-image.jpg", "env-123", 1024, "public" as TAccessType);
 
       expect(result.ok).toBe(true);
       if (result.ok) {
@@ -96,8 +91,8 @@ describe("storage service", () => {
 
       expect(getSignedUploadUrl).toHaveBeenCalledWith(
         `test-image--fid--${mockUUID}.jpg`,
-        "image/jpeg",
         "env-123/public",
+        1024,
         1024 * 1024 * 10 // 10MB default
       );
     });
@@ -113,12 +108,7 @@ describe("storage service", () => {
 
       vi.mocked(getSignedUploadUrl).mockResolvedValue(mockSignedUrlResponse);
 
-      const result = await getSignedUrlForUpload(
-        "test-doc.pdf",
-        "env-123",
-        "application/pdf",
-        "private" as TAccessType
-      );
+      const result = await getSignedUrlForUpload("test-doc.pdf", "env-123", 1024, "private" as TAccessType);
 
       expect(result.ok).toBe(true);
       if (result.ok) {
@@ -139,12 +129,7 @@ describe("storage service", () => {
 
       vi.mocked(getSignedUploadUrl).mockResolvedValue(mockSignedUrlResponse);
 
-      const result = await getSignedUrlForUpload(
-        "test#file.txt",
-        "env-123",
-        "text/plain",
-        "public" as TAccessType
-      );
+      const result = await getSignedUrlForUpload("test#file.txt", "env-123", 1024, "public" as TAccessType);
 
       expect(result.ok).toBe(true);
       if (result.ok) {
@@ -156,8 +141,8 @@ describe("storage service", () => {
 
       expect(getSignedUploadUrl).toHaveBeenCalledWith(
         `testfile--fid--${mockUUID}.txt`,
-        "text/plain",
         "env-123/public",
+        1024,
         1024 * 1024 * 10 // 10MB default
       );
     });
@@ -176,15 +161,15 @@ describe("storage service", () => {
       const result = await getSignedUrlForUpload(
         "my.backup.file.pdf",
         "env-123",
-        "application/pdf",
+        1024,
         "public" as TAccessType
       );
 
       expect(result.ok).toBe(true);
       expect(getSignedUploadUrl).toHaveBeenCalledWith(
         `my.backup.file--fid--${mockUUID}.pdf`,
-        "application/pdf",
         "env-123/public",
+        1024,
         1024 * 1024 * 10
       );
     });
@@ -203,15 +188,15 @@ describe("storage service", () => {
       await getSignedUrlForUpload(
         "large-file.pdf",
         "env-123",
-        "application/pdf",
+        1024,
         "public" as TAccessType,
         1024 * 1024 * 50 // 50MB
       );
 
       expect(getSignedUploadUrl).toHaveBeenCalledWith(
         `large-file--fid--${mockUUID}.pdf`,
-        "application/pdf",
         "env-123/public",
+        1024,
         1024 * 1024 * 50
       );
     });
@@ -226,12 +211,7 @@ describe("storage service", () => {
 
       vi.mocked(getSignedUploadUrl).mockResolvedValue(mockErrorResponse);
 
-      const result = await getSignedUrlForUpload(
-        "test-file.pdf",
-        "env-123",
-        "application/pdf",
-        "public" as TAccessType
-      );
+      const result = await getSignedUrlForUpload("test-file.pdf", "env-123", 1024, "public" as TAccessType);
 
       expect(result.ok).toBe(false);
       if (!result.ok) {
@@ -242,12 +222,7 @@ describe("storage service", () => {
     test("should handle unexpected errors and return unknown error", async () => {
       vi.mocked(getSignedUploadUrl).mockRejectedValue(new Error("Unexpected error"));
 
-      const result = await getSignedUrlForUpload(
-        "test-file.pdf",
-        "env-123",
-        "application/pdf",
-        "public" as TAccessType
-      );
+      const result = await getSignedUrlForUpload("test-file.pdf", "env-123", 1024, "public" as TAccessType);
 
       expect(result.ok).toBe(false);
       if (!result.ok) {
@@ -267,7 +242,7 @@ describe("storage service", () => {
 
       vi.mocked(getSignedUploadUrl).mockResolvedValue(mockErrorResponse);
 
-      const result = await getSignedUrlForUpload("----.png", "env-123", "image/png", "public" as TAccessType);
+      const result = await getSignedUrlForUpload("----.png", "env-123", 1024, "public" as TAccessType);
 
       expect(result.ok).toBe(false);
       if (!result.ok) {
@@ -291,7 +266,7 @@ describe("storage service", () => {
       if (result.ok) {
         expect(result.data).toBe("https://s3.example.com/download?signature=abc123");
       }
-      expect(getSignedDownloadUrl).toHaveBeenCalledWith("env-123/public/test-file.jpg");
+      expect(getSignedDownloadUrl).toHaveBeenCalledWith("env-123/public/test-file.jpg", "image/jpeg");
     });
 
     test("should decode URI-encoded filename", async () => {
@@ -305,7 +280,18 @@ describe("storage service", () => {
       const encodedFileName = encodeURIComponent("file with spaces.jpg");
       await getSignedUrlForDownload(encodedFileName, "env-123", "private" as TAccessType);
 
-      expect(getSignedDownloadUrl).toHaveBeenCalledWith("env-123/private/file with spaces.jpg");
+      expect(getSignedDownloadUrl).toHaveBeenCalledWith("env-123/private/file with spaces.jpg", "image/jpeg");
+    });
+
+    test("should not let the browser guess the type of unknown files", async () => {
+      vi.mocked(getSignedDownloadUrl).mockResolvedValue({ ok: true, data: "" } as MockedSignedDownloadReturn);
+
+      await getSignedUrlForDownload("page.html", "env-123", "public" as TAccessType);
+
+      expect(getSignedDownloadUrl).toHaveBeenCalledWith(
+        "env-123/public/page.html",
+        "application/octet-stream"
+      );
     });
 
     test("should return error when getSignedDownloadUrl fails", async () => {
@@ -352,7 +338,10 @@ describe("storage service", () => {
       const specialFileName = "file%20with%20%26%20symbols.jpg";
       await getSignedUrlForDownload(specialFileName, "env-123", "public" as TAccessType);
 
-      expect(getSignedDownloadUrl).toHaveBeenCalledWith("env-123/public/file with & symbols.jpg");
+      expect(getSignedDownloadUrl).toHaveBeenCalledWith(
+        "env-123/public/file with & symbols.jpg",
+        "image/jpeg"
+      );
     });
   });
 

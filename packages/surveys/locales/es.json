@@ -75,5 +75,24 @@
     "value_must_equal": "El valor debe ser igual a {value}",
     "value_must_not_contain": "El valor no debe contener {value}",
     "value_must_not_equal": "El valor no debe ser igual a {value}"
+  },
+  "save_progress": {
+    "cancel": "Cancelar",
+    "close": "Cerrar",
+    "copied": "¡Copiado!",
+    "copy": "Copiar",
+    "copy_link_to_resume": "Copia este enlace para continuar más tarde:",
+    "email_address": "Correo electrónico",
+    "enter_email_to_resume": "Introduce tu correo electrónico para recibir un enlace y continuar más tarde.",
+    "error_occurred": "Algo salió mal. Inténtalo de nuevo.",
+    "link_sent": "¡Enlace enviado! Revisa tu bandeja de entrada.",
+    "no_progress_to_save": "Todavía no hay nada que guardar. Responde al menos una pregunta.",
+    "not_available_in_preview": "No se puede guardar en la vista previa.",
+    "progress_saved": "¡Tu progreso se ha guardado!",
+    "save_and_continue": "Guardar y continuar más tarde",
+    "save_and_continue_later": "Guardar y continuar más tarde",
+    "send_link": "Enviar enlace",
+    "sending": "Enviando...",
+    "too_many_attempts": "Demasiados intentos. Inténtalo de nuevo más tarde."
   }
 }

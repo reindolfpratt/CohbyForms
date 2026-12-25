@@ -92,7 +92,7 @@ export const JotformHeader = ({
     [t, environment.id, pathname]
   );
 
-  const isSuperAdmin = user.email === "reindolfpratt@gmail.com" || user.role === "super_admin";
+  const isSuperAdmin = user.role === "super_admin";
 
   if (isSuperAdmin) {
     mainNavigation.push({

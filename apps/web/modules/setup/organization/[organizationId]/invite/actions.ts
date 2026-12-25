@@ -57,7 +57,7 @@ export const inviteOrganizationMemberAction = authenticatedActionClient
           currentUserId: ctx.user.id,
         });
 
-        await sendInviteMemberEmail(invitedUserId, parsedInput.email, ctx.user.name, "");
+        const isEmailSent = await sendInviteMemberEmail(invitedUserId, parsedInput.email, ctx.user.name, "");
 
         ctx.auditLoggingCtx.inviteId = invitedUserId;
         ctx.auditLoggingCtx.newObject = {
@@ -66,7 +66,8 @@ export const inviteOrganizationMemberAction = authenticatedActionClient
           name: parsedInput.name,
         };
 
-        return invitedUserId;
+        // The invite exists either way, its link can also be shared by hand
+        return { inviteId: invitedUserId, isEmailSent };
       }
     )
   );

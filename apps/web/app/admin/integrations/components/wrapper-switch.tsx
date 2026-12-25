@@ -2,10 +2,17 @@
 
 import { useState, useTransition } from "react";
 import { toast } from "react-hot-toast";
+import { TAdminIntegrationType } from "@/app/admin/lib/integration-types";
 import { Switch } from "@/modules/ui/components/switch";
 import { toggleIntegrationAction } from "../actions";
 
-export const WrapperSwitch = ({ type, initialValue }: { type: any; initialValue: boolean }) => {
+export const WrapperSwitch = ({
+  type,
+  initialValue,
+}: {
+  type: TAdminIntegrationType;
+  initialValue: boolean;
+}) => {
   const [isEnabled, setIsEnabled] = useState(initialValue);
   const [isPending, startTransition] = useTransition();
 

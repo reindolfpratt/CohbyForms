@@ -3,6 +3,7 @@
 import { Project } from "@prisma/client";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+import { TSavedSurveyProgress } from "@formbricks/types/formbricks-surveys";
 import { TProjectStyling } from "@formbricks/types/project";
 import { TResponseData } from "@formbricks/types/responses";
 import { TSurvey, TSurveyStyling } from "@formbricks/types/surveys/types";
@@ -22,8 +23,8 @@ interface SurveyClientWrapperProps {
   languageCode: string;
   isEmbed: boolean;
   singleUseId?: string;
-  singleUseResponseId?: string;
-  resumedResponseData?: TResponseData;
+  existingResponseId?: string;
+  savedProgress?: TSavedSurveyProgress;
   contactId?: string;
   recaptchaSiteKey?: string;
   isSpamProtectionEnabled: boolean;
@@ -46,8 +47,8 @@ export const SurveyClientWrapper = ({
   languageCode,
   isEmbed,
   singleUseId,
-  singleUseResponseId,
-  resumedResponseData,
+  existingResponseId,
+  savedProgress,
   contactId,
   recaptchaSiteKey,
   isSpamProtectionEnabled,
@@ -84,15 +85,6 @@ export const SurveyClientWrapper = ({
   }, [welcomeCardEnabled, elements, startAt]);
 
   const prefillValue = getPrefillValue(survey, searchParams, languageCode);
-
-  // Merge resumed response data with URL prefill data (URL params take precedence)
-  const mergedPrefillData = useMemo(() => {
-    if (!resumedResponseData && !prefillValue) return undefined;
-    return {
-      ...resumedResponseData,
-      ...prefillValue,
-    };
-  }, [resumedResponseData, prefillValue]);
 
   const [autoFocus, setAutoFocus] = useState(false);
 
@@ -168,7 +160,7 @@ export const SurveyClientWrapper = ({
           isBrandingEnabled={project.linkSurveyBranding}
           shouldResetQuestionId={false}
           autoFocus={autoFocus}
-          prefillResponseData={mergedPrefillData}
+          prefillResponseData={prefillValue}
           skipPrefilled={skipPrefilled}
           responseCount={responseCount}
           getSetBlockId={(f: (value: string) => void) => {
@@ -184,7 +176,9 @@ export const SurveyClientWrapper = ({
             ...getVerifiedEmail,
           }}
           singleUseId={singleUseId}
-          singleUseResponseId={singleUseResponseId}
+          singleUseResponseId={existingResponseId}
+          savedProgress={savedProgress}
+          isSaveProgressEnabled={!survey.metadata?.isSaveProgressHidden}
           getSetIsResponseSendingFinished={(_f: (value: boolean) => void) => {}}
           contactId={contactId}
           recaptchaSiteKey={recaptchaSiteKey}

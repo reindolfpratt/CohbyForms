@@ -1,9 +1,10 @@
 import { JotformHeader } from "@/app/(app)/environments/[environmentId]/components/JotformHeader";
+import { getWorkspaceLimit } from "@/lib/billing/plans";
 import { IS_FORMBRICKS_CLOUD } from "@/lib/constants";
 import { getPublicDomain } from "@/lib/getPublicUrl";
 import { getAccessFlags } from "@/lib/membership/utils";
+import { getCanCreateOrganizations } from "@/lib/organization/access";
 import { getTranslate } from "@/lingodotdev/server";
-import { getOrganizationProjectsLimit } from "@/modules/ee/license-check/lib/utils";
 import { TEnvironmentLayoutData } from "@/modules/environments/types/environment-auth";
 import { LimitsReachedBanner } from "@/modules/ui/components/limits-reached-banner";
 import { PendingDowngradeBanner } from "@/modules/ui/components/pending-downgrade-banner";
@@ -35,9 +36,9 @@ export const EnvironmentLayout = async ({ layoutData, children }: EnvironmentLay
   // Calculate derived values (no queries)
   const { isMember } = getAccessFlags(membership.role);
 
-  const { features, lastChecked, isPendingDowngrade, active } = license;
-  const isMultiOrgEnabled = features?.isMultiOrgEnabled ?? false;
-  const organizationProjectsLimit = await getOrganizationProjectsLimit(organization.billing.limits);
+  const { lastChecked, isPendingDowngrade, active } = license;
+  const isMultiOrgEnabled = await getCanCreateOrganizations();
+  const organizationProjectsLimit = await getWorkspaceLimit(organization.billing.limits);
 
   // Validate that project permission exists for members
   if (isMember && !projectPermission) {

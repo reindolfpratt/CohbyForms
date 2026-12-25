@@ -52,7 +52,7 @@ export const AdvancedSettings = ({
           onCheckedChange={(checked) => updateElement(elementIdx, { hidden: checked })}
         />
         <Label htmlFor="hidden-toggle" className="cursor-pointer text-sm font-normal text-slate-600">
-          {t("environments.surveys.edit.hide_question", { defaultValue: "Hide question from survey" })}
+          {t("environments.surveys.edit.hide_question")}
         </Label>
       </div>
     </div>

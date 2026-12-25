@@ -5,6 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { logger } from "@formbricks/logger";
+import { hasMigrationHistory, recordBaseline } from "./lib/baseline";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -35,23 +36,38 @@ const MIGRATIONS_DIR = isBuilt
   : path.resolve(__dirname, "../../migration"); // From src/scripts to migration
 const PRISMA_MIGRATIONS_DIR = path.resolve(__dirname, "../../migrations");
 const PRISMA_SCHEMA_PATH = path.resolve(__dirname, "../../schema.prisma");
+const BASELINE_SCHEMA_PATH = path.resolve(__dirname, "../../baseline/schema.prisma");
 
 const runMigrations = async (migrations: MigrationScript[]): Promise<void> => {
   logger.info(`Starting migrations: ${migrations.length.toString()} to run`);
   const startTime = Date.now();
 
-  // empty the prisma migrations directory
-  await execAsync(`rm -rf ${PRISMA_MIGRATIONS_DIR}/*`);
+  await recordBaseline({
+    prisma,
+    migrations,
+    migrationsDir: MIGRATIONS_DIR,
+    baselineSchemaPath: BASELINE_SCHEMA_PATH,
+  });
 
-  for (let index = 0; index < migrations.length; index++) {
-    await runSingleMigration(migrations[index], index);
+  await emptyPrismaMigrationsDir();
+
+  for (const migration of migrations) {
+    await runSingleMigration(migration);
   }
 
   const endTime = Date.now();
   logger.info(`All migrations completed in ${((endTime - startTime) / 1000).toFixed(2)}s`);
 };
 
-const runSingleMigration = async (migration: MigrationScript, index: number): Promise<void> => {
+const emptyPrismaMigrationsDir = async (): Promise<void> => {
+  await fs.mkdir(PRISMA_MIGRATIONS_DIR, { recursive: true });
+  const entries = await fs.readdir(PRISMA_MIGRATIONS_DIR);
+  await Promise.all(
+    entries.map((entry) => fs.rm(path.join(PRISMA_MIGRATIONS_DIR, entry), { recursive: true, force: true }))
+  );
+};
+
+const runSingleMigration = async (migration: MigrationScript): Promise<void> => {
   if (migration.type === "data") {
     let hasLock = false;
     logger.info(`Running data migration: ${migration.name}`);
@@ -127,25 +143,8 @@ const runSingleMigration = async (migration: MigrationScript, index: number): Pr
     try {
       logger.info(`Running schema migration: ${migration.name}`);
 
-      let copyOnly = false;
-
-      if (index > 0) {
-        const isApplied = await isSchemaMigrationApplied(migration.name, prisma);
-
-        if (isApplied) {
-          // schema migration is already applied, we can just copy the migration to the original migrations directory
-          copyOnly = true;
-        }
-      }
-
-      const originalMigrationsDirExists = await fs
-        .access(PRISMA_MIGRATIONS_DIR)
-        .then(() => true)
-        .catch(() => false);
-
-      if (!originalMigrationsDirExists) {
-        await fs.mkdir(PRISMA_MIGRATIONS_DIR, { recursive: true });
-      }
+      // an applied schema migration only has to be copied to the original migrations directory
+      const copyOnly = await isSchemaMigrationApplied(migration.name, prisma);
 
       // Copy specific schema migration from temp migrations directory to original migrations directory
       const migrationToCopy = await fs
@@ -289,14 +288,15 @@ export async function applyMigrations(): Promise<void> {
       })`
     );
     await runMigrations(allMigrations);
-  } catch (error) {
+  } finally {
     await prisma.$disconnect();
-    throw error;
   }
 }
 
 async function isSchemaMigrationApplied(migrationName: string, prismaClient: PrismaClient): Promise<boolean> {
   try {
+    if (!(await hasMigrationHistory(prismaClient))) return false;
+
     const applied: unknown[] = await prismaClient.$queryRaw`
          SELECT 1
          FROM _prisma_migrations

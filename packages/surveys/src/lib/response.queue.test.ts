@@ -274,4 +274,28 @@ describe("ResponseQueue", () => {
     const unsentData = queue.getUnsentData();
     expect(unsentData).toEqual({ q1: "updated_answer1", q2: "answer2" });
   });
+
+  test("flush sends everything that is queued", async () => {
+    apiMock.createResponse.mockResolvedValue(ok({ id: "r1" }));
+    queue.queue.push({ ...responseUpdate, finished: false }, responseUpdate);
+    expect(await queue.flush()).toBe(true);
+    expect(queue.queue).toEqual([]);
+    expect(apiMock.createResponse).toHaveBeenCalledTimes(2);
+  });
+
+  test("flush waits for a request that is already on its way", async () => {
+    apiMock.createResponse.mockImplementation(async () => {
+      await delay(20);
+      return ok({ id: "r1" });
+    });
+    queue.add(responseUpdate);
+    expect(await queue.flush()).toBe(true);
+    expect(apiMock.createResponse).toHaveBeenCalledTimes(1);
+  });
+
+  test("flush reports a failure", async () => {
+    vi.spyOn(queue, "processQueue").mockResolvedValue({ success: false });
+    queue.queue.push(responseUpdate);
+    expect(await queue.flush()).toBe(false);
+  });
 });

@@ -124,7 +124,7 @@ export const environmentIdLayoutChecks = async (environmentId: string) => {
  * Note: Validation is handled by parent function (getEnvironmentLayoutData)
  */
 export const getEnvironmentWithRelations = reactCache(async (environmentId: string, userId: string) => {
-  const selectWithAI = {
+  const select = {
     // Environment fields
     id: true,
     createdAt: true,
@@ -172,7 +172,6 @@ export const getEnvironmentWithRelations = reactCache(async (environmentId: stri
             billing: true,
             whitelabel: true,
             isAIEnabled: true,
-            aiConfig: true,
             // Current user's membership only (filtered at DB level)
             memberships: {
               where: {
@@ -192,32 +191,8 @@ export const getEnvironmentWithRelations = reactCache(async (environmentId: stri
     },
   };
 
-  const selectWithoutAI = JSON.parse(JSON.stringify(selectWithAI));
-  delete selectWithoutAI.project.select.organization.select.isAIEnabled;
-  delete selectWithoutAI.project.select.organization.select.aiConfig;
-
   try {
-    let data;
-    try {
-      // Primary attempt with all fields
-      data = await prisma.environment.findUnique({
-        where: { id: environmentId },
-        select: selectWithAI as any,
-      });
-    } catch (innerError) {
-      // Fallback: If the primary query fails (likely due to missing columns in DB), try without AI fields
-      logger.warn("Primary environment fetch failed, attempting fallback without AI fields");
-      data = await prisma.environment.findUnique({
-        where: { id: environmentId },
-        select: selectWithoutAI as any,
-      });
-
-      if (data) {
-        // Inject default values for missing fields to maintain type safety
-        data.project.organization.isAIEnabled = false;
-        data.project.organization.aiConfig = {};
-      }
-    }
+    const data = await prisma.environment.findUnique({ where: { id: environmentId }, select });
 
     if (!data) return null;
 
@@ -257,16 +232,14 @@ export const getEnvironmentWithRelations = reactCache(async (environmentId: stri
         name: data.project.organization.name,
         billing: data.project.organization.billing,
         whitelabel: data.project.organization.whitelabel,
-        isAIEnabled:
-          data.project.organization.billing?.plan !== "free" ? data.project.organization.isAIEnabled : false,
-        aiConfig: data.project.organization.aiConfig,
+        isAIEnabled: data.project.organization.isAIEnabled,
       },
       environments: data.project.environments,
       membership: data.project.organization.memberships[0] || null, // First (and only) membership or null
     };
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
-      logger.error(error, "Error getting environment with relations after fallback attempt");
+      logger.error(error, "Error getting environment with relations");
       throw new DatabaseError(error.message);
     }
     throw error;
@@ -307,32 +280,18 @@ export const getEnvironmentLayoutData = reactCache(
     // Authorization check before expensive data fetching
     const hasAccess = await hasUserEnvironmentAccess(userId, environmentId);
     if (!hasAccess) {
-      console.error(`[DEBUG] Authorization failed for user ${userId} on environment ${environmentId}`);
       throw new AuthorizationError(t("common.not_authorized"));
     }
 
     const relationData = await getEnvironmentWithRelations(environmentId, userId);
     if (!relationData) {
-      console.error(`[DEBUG] getEnvironmentWithRelations returned null for ${environmentId}`);
-      const envCheck = await prisma.environment.findUnique({
-        where: { id: environmentId },
-        select: { id: true, projectId: true },
-      });
-      console.log(`[DEBUG] Environment check in DB: ${JSON.stringify(envCheck)}`);
-      if (envCheck) {
-        console.log(
-          `[DEBUG] Environment exists but user ${userId} may not have access or relations are broken.`
-        );
-      }
       throw new Error(t("common.environment_not_found"));
     }
 
     const { environment, project, organization, environments, membership } = relationData;
-    console.log(`[DEBUG] Layout data found. Org: ${organization.id}, Project: ${project.id}`);
 
     // Validate user's membership was found
     if (!membership) {
-      console.error(`[DEBUG] No membership found for user ${userId} in organization ${organization.id}`);
       throw new Error(t("common.membership_not_found"));
     }
 

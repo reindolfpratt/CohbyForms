@@ -49,9 +49,9 @@ export const getIntegrationDetails = (integrationType: TIntegrationType, t: TFun
       };
     case "n8n":
       return {
-        text: t("environments.integrations.n8n.n8n_integration_description"),
-        connectButtonLabel: t("environments.integrations.n8n.connect_with_n8n"),
-        notConfiguredText: t("environments.integrations.n8n.n8n_integration_is_not_configured"),
+        text: t("environments.integrations.n8n_integration_description"),
+        connectButtonLabel: t("environments.integrations.connect_with_n8n"),
+        notConfiguredText: t("environments.integrations.n8n_integration_is_not_configured"),
       };
   }
 };

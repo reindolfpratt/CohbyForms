@@ -1,13 +1,12 @@
 /* eslint-disable @typescript-eslint/require-await -- used for mocking*/
 import {
   DeleteObjectCommand,
-  DeleteObjectsCommand,
   GetObjectCommand,
   HeadObjectCommand,
   type ListObjectsV2CommandOutput,
+  PutObjectCommand,
   paginateListObjectsV2,
 } from "@aws-sdk/client-s3";
-import { createPresignedPost } from "@aws-sdk/s3-presigned-post";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
@@ -16,14 +15,10 @@ type Paginator<T> = AsyncGenerator<T, undefined, unknown>;
 // Mock AWS SDK modules
 vi.mock("@aws-sdk/client-s3", () => ({
   DeleteObjectCommand: vi.fn(),
-  DeleteObjectsCommand: vi.fn(),
   GetObjectCommand: vi.fn(),
   HeadObjectCommand: vi.fn(),
+  PutObjectCommand: vi.fn(),
   paginateListObjectsV2: vi.fn(),
-}));
-
-vi.mock("@aws-sdk/s3-presigned-post", () => ({
-  createPresignedPost: vi.fn(),
 }));
 
 vi.mock("@aws-sdk/s3-request-presigner", () => ({
@@ -38,11 +33,10 @@ vi.mock("./client", () => ({
 }));
 
 const mockDeleteObjectCommand = vi.mocked(DeleteObjectCommand);
-const mockDeleteObjectsCommand = vi.mocked(DeleteObjectsCommand);
 const mockGetObjectCommand = vi.mocked(GetObjectCommand);
 const mockHeadObjectCommand = vi.mocked(HeadObjectCommand);
+const mockPutObjectCommand = vi.mocked(PutObjectCommand);
 const mockPaginateListObjectsV2 = vi.mocked(paginateListObjectsV2);
-const mockCreatePresignedPost = vi.mocked(createPresignedPost);
 const mockGetSignedUrl = vi.mocked(getSignedUrl);
 
 describe("service.ts", () => {
@@ -58,136 +52,86 @@ describe("service.ts", () => {
   const mockMaxSize = 1024 * 1024 * 10; // 10MB
 
   describe("getSignedUploadUrl", () => {
-    test("should create presigned upload URL", async () => {
-      // Mock constants for non-cloud environment
+    test("should create a presigned upload URL for the exact file size", async () => {
+      vi.doMock("./constants", () => mockConstants);
+      mockGetSignedUrl.mockResolvedValueOnce("https://example.com/upload");
+
+      const { getSignedUploadUrl } = await import("./service");
+      const result = await getSignedUploadUrl("test-file.jpg", "uploads/images", 1234, mockMaxSize);
+
+      expect(mockPutObjectCommand).toHaveBeenCalledWith({
+        Bucket: mockConstants.S3_BUCKET_NAME,
+        Key: "uploads/images/test-file.jpg",
+        ContentLength: 1234,
+      });
+      expect(mockGetSignedUrl).toHaveBeenCalledWith(expect.any(Object), expect.any(Object), {
+        expiresIn: 2 * 60,
+        signableHeaders: new Set(["host", "content-length"]),
+      });
+      expect(result).toEqual({
+        ok: true,
+        data: { signedUrl: "https://example.com/upload", presignedFields: {} },
+      });
+    });
+
+    test.each([
+      ["the given limit", 101, 100],
+      ["the default limit of 10 MB", 1024 * 1024 * 10 + 1, undefined],
+    ])("should reject a file above %s", async (_, fileSize, maxSize) => {
       vi.doMock("./constants", () => mockConstants);
 
-      // Mock createPresignedPost response
-      const mockResponse = {
-        fields: { key: "test-field" },
-        url: "https://example.com",
-      };
+      const { getSignedUploadUrl } = await import("./service");
+      const result = await getSignedUploadUrl("test.txt", "text", fileSize, maxSize);
 
-      mockCreatePresignedPost.mockResolvedValueOnce(mockResponse);
+      expect(result).toEqual({ ok: false, error: { code: "file_too_large_error" } });
+      expect(mockGetSignedUrl).not.toHaveBeenCalled();
+    });
+
+    test.each([0, -1, 1.5, Number.NaN])("should reject the invalid file size %s", async (fileSize) => {
+      vi.doMock("./constants", () => mockConstants);
 
       const { getSignedUploadUrl } = await import("./service");
 
-      const result = await getSignedUploadUrl("test-file.jpg", "image/jpeg", "uploads/images", mockMaxSize);
-
-      expect(mockCreatePresignedPost).toHaveBeenCalledWith(expect.any(Object), {
-        Expires: 2 * 60,
-        Bucket: mockConstants.S3_BUCKET_NAME,
-        Key: "uploads/images/test-file.jpg",
-        Fields: {
-          "Content-Type": "image/jpeg",
-          // "Content-Encoding": "base64",
-        },
-        Conditions: [["content-length-range", 0, mockMaxSize]],
+      expect(await getSignedUploadUrl("test.txt", "text", fileSize, mockMaxSize)).toEqual({
+        ok: false,
+        error: { code: "invalid_input" },
       });
-
-      expect(result.ok).toBe(true);
-
-      if (result.ok) {
-        expect(result.data).toEqual({
-          signedUrl: mockResponse.url,
-          presignedFields: mockResponse.fields,
-        });
-      }
     });
 
     test("should return error if bucket name is not set", async () => {
-      vi.doMock("./constants", () => ({
-        ...mockConstants,
-        S3_BUCKET_NAME: undefined,
-      }));
+      vi.doMock("./constants", () => ({ ...mockConstants, S3_BUCKET_NAME: undefined }));
 
       const { getSignedUploadUrl } = await import("./service");
 
-      const result = await getSignedUploadUrl("test.txt", "text/plain", "text", mockMaxSize);
-
-      expect(result.ok).toBe(false);
-
-      if (!result.ok) {
-        expect(result.error.code).toBe("s3_credentials_error");
-      }
+      expect(await getSignedUploadUrl("test.txt", "text", 10, mockMaxSize)).toEqual({
+        ok: false,
+        error: { code: "s3_credentials_error" },
+      });
     });
 
     test("should return error if s3Client is null", async () => {
       vi.doMock("./constants", () => mockConstants);
-      vi.doMock("./client", () => ({
-        createS3Client: vi.fn(() => undefined),
-      }));
+      vi.doMock("./client", () => ({ createS3Client: vi.fn(() => undefined) }));
 
       const { getSignedUploadUrl } = await import("./service");
 
-      const result = await getSignedUploadUrl("test.txt", "text/plain", "text", mockMaxSize);
-
-      expect(result.ok).toBe(false);
-
-      if (!result.ok) {
-        expect(result.error.code).toBe("s3_client_error");
-      }
-    });
-
-    test("should handle createPresignedPost throwing an error", async () => {
-      vi.doMock("./constants", () => mockConstants);
-      vi.doMock("./client", () => ({
-        createS3Client: vi.fn(() => ({
-          send: vi.fn(),
-        })),
-      }));
-
-      mockCreatePresignedPost.mockRejectedValueOnce(new Error("AWS Error"));
-
-      const { getSignedUploadUrl } = await import("./service");
-
-      const result = await getSignedUploadUrl("test.txt", "text/plain", "text", mockMaxSize);
-
-      expect(result.ok).toBe(false);
-
-      if (!result.ok) {
-        expect(result.error.code).toBe("unknown");
-      }
-    });
-
-    test("should create presigned upload URL without maxSize", async () => {
-      vi.doMock("./constants", () => mockConstants);
-      vi.doMock("./client", () => ({
-        createS3Client: vi.fn(() => ({
-          send: vi.fn(),
-        })),
-      }));
-
-      const mockResponse = {
-        fields: { key: "test-field" },
-        url: "https://example.com",
-      };
-
-      mockCreatePresignedPost.mockResolvedValueOnce(mockResponse);
-
-      const { getSignedUploadUrl } = await import("./service");
-
-      const result = await getSignedUploadUrl("test-file.jpg", "image/jpeg", "uploads/images");
-
-      expect(mockCreatePresignedPost).toHaveBeenCalledWith(expect.any(Object), {
-        Expires: 2 * 60,
-        Bucket: mockConstants.S3_BUCKET_NAME,
-        Key: "uploads/images/test-file.jpg",
-        Fields: {
-          "Content-Type": "image/jpeg",
-          // "Content-Encoding": "base64",
-        },
-        Conditions: [["content-length-range", 0, mockMaxSize]],
+      expect(await getSignedUploadUrl("test.txt", "text", 10, mockMaxSize)).toEqual({
+        ok: false,
+        error: { code: "s3_client_error" },
       });
+    });
 
-      expect(result.ok).toBe(true);
+    test("should handle getSignedUrl throwing an error", async () => {
+      vi.doMock("./constants", () => mockConstants);
+      vi.doMock("./client", () => ({ createS3Client: vi.fn(() => ({ send: vi.fn() })) }));
+      mockGetSignedUrl.mockRejectedValueOnce(new Error("AWS Error"));
 
-      if (result.ok) {
-        expect(result.data).toEqual({
-          signedUrl: mockResponse.url,
-          presignedFields: mockResponse.fields,
-        });
-      }
+      const { getSignedUploadUrl } = await import("./service");
+
+      expect(await getSignedUploadUrl("test.txt", "text", 10, mockMaxSize)).toEqual({
+        ok: false,
+        error: { code: "unknown" },
+      });
     });
   });
 
@@ -258,6 +202,23 @@ describe("service.ts", () => {
       if (result.ok) {
         expect(result.data).toBe(mockSignedUrl);
       }
+    });
+
+    test("should set the content type of the download when it is given", async () => {
+      vi.doMock("./constants", () => mockConstants);
+      vi.doMock("./client", () => ({
+        createS3Client: vi.fn(() => ({ send: vi.fn().mockResolvedValue({}) })),
+      }));
+      mockGetSignedUrl.mockResolvedValueOnce("https://example.com/file.pdf");
+
+      const { getSignedDownloadUrl } = await import("./service");
+      await getSignedDownloadUrl("documents/file.pdf", "application/pdf");
+
+      expect(mockGetObjectCommand).toHaveBeenCalledWith({
+        Bucket: mockConstants.S3_BUCKET_NAME,
+        Key: "documents/file.pdf",
+        ResponseContentType: "application/pdf",
+      });
     });
 
     test("should handle different file keys", async () => {
@@ -589,7 +550,7 @@ describe("service.ts", () => {
       }));
 
       const mockS3Client = {
-        send: vi.fn().mockResolvedValueOnce({}), // DeleteObjectsCommand response
+        send: vi.fn().mockResolvedValue({}), // DeleteObjectCommand responses
       };
 
       vi.doMock("./client", () => ({
@@ -623,18 +584,13 @@ describe("service.ts", () => {
         }
       );
 
-      expect(mockDeleteObjectsCommand).toHaveBeenCalledWith({
-        Bucket: mockConstants.S3_BUCKET_NAME,
-        Delete: {
-          Objects: [
-            { Key: "uploads/images/file1.jpg" },
-            { Key: "uploads/images/file2.png" },
-            { Key: "uploads/images/subfolder/file3.gif" },
-          ],
-        },
-      });
+      expect(mockDeleteObjectCommand.mock.calls).toEqual(
+        ["uploads/images/file1.jpg", "uploads/images/file2.png", "uploads/images/subfolder/file3.gif"].map(
+          (Key) => [{ Bucket: mockConstants.S3_BUCKET_NAME, Key }]
+        )
+      );
 
-      expect(mockS3Client.send).toHaveBeenCalledTimes(1);
+      expect(mockS3Client.send).toHaveBeenCalledTimes(3);
 
       expect(result.ok).toBe(true);
 
@@ -679,8 +635,8 @@ describe("service.ts", () => {
         }
       );
 
-      // Should not call DeleteObjectsCommand when no files found
-      expect(mockDeleteObjectsCommand).not.toHaveBeenCalled();
+      // Should not call DeleteObjectCommand when no files found
+      expect(mockDeleteObjectCommand).not.toHaveBeenCalled();
       expect(mockS3Client.send).not.toHaveBeenCalled();
 
       expect(result.ok).toBe(true);
@@ -726,8 +682,8 @@ describe("service.ts", () => {
         }
       );
 
-      // Should not call DeleteObjectsCommand when Contents is empty
-      expect(mockDeleteObjectsCommand).not.toHaveBeenCalled();
+      // Should not call DeleteObjectCommand when Contents is empty
+      expect(mockDeleteObjectCommand).not.toHaveBeenCalled();
       expect(mockS3Client.send).not.toHaveBeenCalled();
 
       expect(result.ok).toBe(true);
@@ -743,7 +699,7 @@ describe("service.ts", () => {
       }));
 
       const mockS3Client = {
-        send: vi.fn().mockResolvedValueOnce({}), // DeleteObjectsCommand response
+        send: vi.fn().mockResolvedValue({}), // DeleteObjectCommand responses
       };
 
       vi.doMock("./client", () => ({
@@ -773,12 +729,9 @@ describe("service.ts", () => {
         }
       );
 
-      expect(mockDeleteObjectsCommand).toHaveBeenCalledWith({
-        Bucket: mockConstants.S3_BUCKET_NAME,
-        Delete: {
-          Objects: [{ Key: "surveys/123/responses/response1.json" }],
-        },
-      });
+      expect(mockDeleteObjectCommand.mock.calls).toEqual(
+        ["surveys/123/responses/response1.json"].map((Key) => [{ Bucket: mockConstants.S3_BUCKET_NAME, Key }])
+      );
 
       expect(result.ok).toBe(true);
     });
@@ -805,11 +758,11 @@ describe("service.ts", () => {
       }
     });
 
-    test("should handle DeleteObjectsCommand throwing an error", async () => {
+    test("should handle DeleteObjectCommand throwing an error", async () => {
       vi.doMock("./constants", () => mockConstants);
 
       const mockS3Client = {
-        send: vi.fn().mockRejectedValueOnce(new Error("AWS Delete Error")), // DeleteObjectsCommand fails
+        send: vi.fn().mockRejectedValueOnce(new Error("AWS Delete Error")), // DeleteObjectCommand fails
       };
 
       vi.doMock("./client", () => ({
@@ -839,12 +792,9 @@ describe("service.ts", () => {
         }
       );
 
-      expect(mockDeleteObjectsCommand).toHaveBeenCalledWith({
-        Bucket: mockConstants.S3_BUCKET_NAME,
-        Delete: {
-          Objects: [{ Key: "test-file.txt" }],
-        },
-      });
+      expect(mockDeleteObjectCommand.mock.calls).toEqual(
+        ["test-file.txt"].map((Key) => [{ Bucket: mockConstants.S3_BUCKET_NAME, Key }])
+      );
 
       expect(result.ok).toBe(false);
 
@@ -859,7 +809,7 @@ describe("service.ts", () => {
       }));
 
       const mockS3Client = {
-        send: vi.fn().mockResolvedValueOnce({}), // DeleteObjectsCommand response
+        send: vi.fn().mockResolvedValue({}), // DeleteObjectCommand responses
       };
 
       vi.doMock("./client", () => ({
@@ -895,22 +845,16 @@ describe("service.ts", () => {
       );
 
       // Should delete all objects from both pages
-      expect(mockDeleteObjectsCommand).toHaveBeenCalledWith({
-        Bucket: mockConstants.S3_BUCKET_NAME,
-        Delete: {
-          Objects: [
-            { Key: "page1/file1.jpg" },
-            { Key: "page1/file2.png" },
-            { Key: "page2/file3.gif" },
-            { Key: "page2/file4.pdf" },
-          ],
-        },
-      });
+      expect(mockDeleteObjectCommand.mock.calls).toEqual(
+        ["page1/file1.jpg", "page1/file2.png", "page2/file3.gif", "page2/file4.pdf"].map((Key) => [
+          { Bucket: mockConstants.S3_BUCKET_NAME, Key },
+        ])
+      );
 
       expect(result.ok).toBe(true);
     });
 
-    test("should handle batching when more than 1000 objects", async () => {
+    test("should delete every file of a large list", async () => {
       vi.doMock("./constants", () => ({
         ...mockConstants,
       }));
@@ -921,10 +865,7 @@ describe("service.ts", () => {
       }));
 
       const mockS3Client = {
-        send: vi
-          .fn()
-          .mockResolvedValueOnce({}) // First batch delete
-          .mockResolvedValueOnce({}), // Second batch delete
+        send: vi.fn().mockResolvedValue({}),
       };
 
       vi.doMock("./client", () => ({
@@ -954,24 +895,8 @@ describe("service.ts", () => {
         }
       );
 
-      // Should call DeleteObjectsCommand twice for batching
-      expect(mockDeleteObjectsCommand).toHaveBeenCalledTimes(2);
-
-      // First batch: 1000 objects
-      expect(mockDeleteObjectsCommand).toHaveBeenNthCalledWith(1, {
-        Bucket: mockConstants.S3_BUCKET_NAME,
-        Delete: {
-          Objects: files.slice(0, 1000),
-        },
-      });
-
-      // Second batch: remaining 500 objects
-      expect(mockDeleteObjectsCommand).toHaveBeenNthCalledWith(2, {
-        Bucket: mockConstants.S3_BUCKET_NAME,
-        Delete: {
-          Objects: files.slice(1000, 1500),
-        },
-      });
+      expect(mockS3Client.send).toHaveBeenCalledTimes(files.length);
+      expect(mockDeleteObjectCommand.mock.calls.map(([input]) => input.Key)).toEqual(files.map((f) => f.Key));
 
       expect(result.ok).toBe(true);
     });
@@ -1014,7 +939,7 @@ describe("service.ts", () => {
       }));
 
       const mockS3Client = {
-        send: vi.fn().mockResolvedValueOnce({}), // DeleteObjectsCommand response
+        send: vi.fn().mockResolvedValue({}), // DeleteObjectCommand responses
       };
 
       vi.doMock("./client", () => ({
@@ -1050,12 +975,9 @@ describe("service.ts", () => {
       );
 
       // Should only delete the file from first page
-      expect(mockDeleteObjectsCommand).toHaveBeenCalledWith({
-        Bucket: mockConstants.S3_BUCKET_NAME,
-        Delete: {
-          Objects: [{ Key: "file1.txt" }],
-        },
-      });
+      expect(mockDeleteObjectCommand.mock.calls).toEqual(
+        ["file1.txt"].map((Key) => [{ Bucket: mockConstants.S3_BUCKET_NAME, Key }])
+      );
 
       expect(result.ok).toBe(true);
     });
@@ -1066,7 +988,7 @@ describe("service.ts", () => {
       }));
 
       const mockS3Client = {
-        send: vi.fn().mockResolvedValueOnce({}), // DeleteObjectsCommand response
+        send: vi.fn().mockResolvedValue({}), // DeleteObjectCommand responses
       };
 
       vi.doMock("./client", () => ({
@@ -1102,12 +1024,11 @@ describe("service.ts", () => {
       );
 
       // Should only delete objects with valid keys
-      expect(mockDeleteObjectsCommand).toHaveBeenCalledWith({
-        Bucket: mockConstants.S3_BUCKET_NAME,
-        Delete: {
-          Objects: [{ Key: "valid-file.txt" }, { Key: "another-valid-file.pdf" }],
-        },
-      });
+      expect(mockDeleteObjectCommand.mock.calls).toEqual(
+        ["valid-file.txt", "another-valid-file.pdf"].map((Key) => [
+          { Bucket: mockConstants.S3_BUCKET_NAME, Key },
+        ])
+      );
 
       expect(result.ok).toBe(true);
     });

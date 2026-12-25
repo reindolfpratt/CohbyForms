@@ -94,6 +94,7 @@ export const PricingTable = ({
       }
       if (!newPlan) {
         toast.success(t("environments.settings.billing.plan_upgraded_successfully"));
+        router.refresh();
       } else if (newPlan && url) {
         router.push(url);
       } else {

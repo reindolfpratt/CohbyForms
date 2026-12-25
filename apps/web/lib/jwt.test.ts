@@ -6,11 +6,13 @@ import {
   createEmailChangeToken,
   createEmailToken,
   createInviteToken,
+  createResumeToken,
   createToken,
   createTokenForLinkSurvey,
   getEmailFromEmailToken,
   verifyEmailChangeToken,
   verifyInviteToken,
+  verifyResumeToken,
   verifyToken,
   verifyTokenForLinkSurvey,
 } from "./jwt";
@@ -519,6 +521,22 @@ describe("JWT Functions - Comprehensive Security Tests", () => {
       );
 
       expect(() => verifyInviteToken(invalidToken)).toThrow("Invalid or expired invite token");
+    });
+  });
+
+  describe("resume tokens", () => {
+    test("should carry the response and the page, with the response ID encrypted", () => {
+      const token = createResumeToken({ responseId: "response-1", blockId: "block-1" });
+
+      expect(mockSymmetricEncrypt).toHaveBeenCalledWith("response-1", TEST_ENCRYPTION_KEY);
+      expect(verifyResumeToken(token)).toEqual({ responseId: "response-1", blockId: "block-1" });
+    });
+
+    test("should reject tampered tokens and tokens made for something else", () => {
+      const token = createResumeToken({ responseId: "response-1" });
+
+      expect(verifyResumeToken(`${token}x`)).toBeNull();
+      expect(verifyResumeToken(createInviteToken("invite-id", mockUser.email))).toBeNull();
     });
   });
 

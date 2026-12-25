@@ -1,39 +1,13 @@
-import { getServerSession } from "next-auth";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { prisma } from "@formbricks/database";
-import { authOptions } from "@/modules/auth/lib/authOptions";
+import { getSuperAdmin } from "@/lib/user/super-admin";
 import { CohbyMark, CohbyWordmark } from "@/modules/ui/components/logo";
 import { ToasterClient } from "@/modules/ui/components/toaster-client";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
-  const session = await getServerSession(authOptions);
+  const admin = await getSuperAdmin();
 
-  if (!(session?.user as any)?.email) {
-    return redirect("/auth/login");
-  }
-
-  // Super Admin Check
-  // 1. Hardcoded email for immediate access
-  const user = session?.user as any;
-  const isSuperAdminEmail = user?.email === "reindolfpratt@gmail.com";
-
-  // 2. Database role check
-  let isSuperAdminRole = false;
-  try {
-    if (session?.user?.id) {
-      const user = await prisma.user.findUnique({
-        where: { id: session.user.id },
-        select: { role: true },
-      });
-      // @ts-ignore - Prisma client types might not be fully picked up by IDE yet despite generation
-      isSuperAdminRole = user?.role === "super_admin";
-    }
-  } catch (e) {
-    console.error("Failed to check user role", e);
-  }
-
-  if (!isSuperAdminEmail && !isSuperAdminRole) {
+  if (!admin) {
     return redirect("/");
   }
 
@@ -64,7 +38,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           </div>
         </div>
         <div className="flex items-center gap-4">
-          <span className="hidden text-xs text-[#b1bcd2] sm:inline">{(session?.user as any)?.email}</span>
+          <span className="hidden text-xs text-[#b1bcd2] sm:inline">{admin.email}</span>
           <Link
             href="/"
             className="hark-pill-dark inline-flex h-9 items-center justify-center rounded-full px-4 text-xs font-medium">

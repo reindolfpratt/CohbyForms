@@ -4,13 +4,17 @@ import { logger } from "@formbricks/logger";
 import { ZId } from "@formbricks/types/common";
 import { TSurvey } from "@formbricks/types/surveys/types";
 import { verifyResumeToken } from "@/lib/jwt";
-import { getResponse } from "@/lib/response/service";
 import { findMatchingLocale } from "@/lib/utils/locale";
+import { getTranslate } from "@/lingodotdev/server";
 import { getMultiLanguagePermission } from "@/modules/ee/license-check/lib/utils";
 import { getResponseCountBySurveyId } from "@/modules/survey/lib/response";
 import { SurveyInactive } from "@/modules/survey/link/components/survey-inactive";
 import { renderSurvey } from "@/modules/survey/link/components/survey-renderer";
-import { getResponseBySingleUseId, getSurveyWithMetadata } from "@/modules/survey/link/lib/data";
+import {
+  getResponseBySingleUseId,
+  getResponseToResume,
+  getSurveyWithMetadata,
+} from "@/modules/survey/link/lib/data";
 import { getEnvironmentContextForLinkSurvey } from "@/modules/survey/link/lib/environment";
 import { checkAndValidateSingleUseId } from "@/modules/survey/link/lib/helper";
 import { getMetadataForLinkSurvey } from "@/modules/survey/link/metadata";
@@ -25,7 +29,7 @@ interface LinkSurveyPageProps {
     lang?: string;
     embed?: string;
     preview?: string;
-    resume?: string;
+    resume?: string | string[];
   }>;
 }
 
@@ -88,6 +92,22 @@ export const LinkSurveyPage = async (props: LinkSurveyPageProps) => {
     return notFound();
   }
 
+  // A resume link leads back to an unfinished response. It is personal, so it also stands in for the single-use
+  // ID that response was started with.
+  let resumedResponse: Awaited<ReturnType<typeof getResponseToResume>> = null;
+  let resumedBlockId: string | undefined = undefined;
+
+  if (searchParams.resume) {
+    const resumeToken = verifyResumeToken(String(searchParams.resume));
+    resumedResponse = resumeToken ? await getResponseToResume(survey.id, resumeToken.responseId) : null;
+
+    if (!resumedResponse) {
+      const t = await getTranslate();
+      return <SurveyInactive status="link expired" surveyClosedMessage={{ heading: t("c.link_expired") }} />;
+    }
+    resumedBlockId = resumeToken?.blockId;
+  }
+
   const suId = searchParams.suId;
 
   // Validate single-use ID early (no I/O, just validation)
@@ -95,7 +115,9 @@ export const LinkSurveyPage = async (props: LinkSurveyPageProps) => {
   const isSingleUseSurveyEncrypted = survey.singleUse?.isEncrypted;
   let singleUseId: string | undefined = undefined;
 
-  if (isSingleUseSurvey) {
+  if (resumedResponse?.singleUseId) {
+    singleUseId = resumedResponse.singleUseId;
+  } else if (isSingleUseSurvey) {
     const validatedSingleUseId = checkAndValidateSingleUseId(suId, isSingleUseSurveyEncrypted);
     if (!validatedSingleUseId) {
       return <SurveyInactive status="link invalid" />;
@@ -103,23 +125,14 @@ export const LinkSurveyPage = async (props: LinkSurveyPageProps) => {
     singleUseId = validatedSingleUseId;
   }
 
-  const resumeToken = searchParams.resume;
-  let resumedResponseId: string | null = null;
-
-  if (resumeToken) {
-    resumedResponseId = verifyResumeToken(resumeToken);
-  }
-
   // Stage 2: Parallel fetch of all remaining data
-  const [environmentContext, locale, singleUseResponse, resumedResponse] = await Promise.all([
+  const [environmentContext, locale, singleUseResponse] = await Promise.all([
     getEnvironmentContextForLinkSurvey(survey.environmentId),
     findMatchingLocale(),
     // Only fetch single-use response if we have a validated ID
-    isSingleUseSurvey && singleUseId
+    !resumedResponse && isSingleUseSurvey && singleUseId
       ? getResponseBySingleUseId(survey.id, singleUseId)()
       : Promise.resolve(undefined),
-    // Fetch resumed response if valid token
-    resumedResponseId ? getResponse(resumedResponseId) : Promise.resolve(undefined),
   ]);
 
   // Stage 3: Get multi-language permission (depends on environmentContext)
@@ -139,7 +152,11 @@ export const LinkSurveyPage = async (props: LinkSurveyPageProps) => {
   return renderSurvey({
     survey,
     searchParams,
-    singleUseResponse: singleUseResponse ?? resumedResponse ?? undefined,
+    singleUseId,
+    existingResponse: resumedResponse ?? singleUseResponse ?? undefined,
+    resumedBlockId,
+    isResumed: Boolean(resumedResponse),
+    contactId: resumedResponse?.contactId ?? undefined,
     isPreview,
     environmentContext,
     locale,

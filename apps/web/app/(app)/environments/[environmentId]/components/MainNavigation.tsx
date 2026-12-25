@@ -106,8 +106,8 @@ export const MainNavigation = ({
       },
     ];
 
-    // Super Admin Tab - Show for super admin email OR role
-    const isSuperAdmin = user.email === "reindolfpratt@gmail.com" || (user as any).role === "super_admin";
+    // Super Admin Tab - Only for the super admin role
+    const isSuperAdmin = user.role === "super_admin";
 
     if (isSuperAdmin) {
       links.push({

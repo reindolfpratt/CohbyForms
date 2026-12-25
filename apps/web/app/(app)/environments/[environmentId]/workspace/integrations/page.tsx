@@ -1,5 +1,4 @@
 import { TFunction } from "i18next";
-import { getServerSession } from "next-auth";
 import Image from "next/image";
 import { redirect } from "next/navigation";
 import { prisma } from "@formbricks/database";
@@ -20,8 +19,8 @@ import ZapierLogo from "@/images/zapier-small.png";
 import ZohoLogo from "@/images/zoho-logo.svg";
 import { isConnectedAppIntegration } from "@/lib/connected-apps/service";
 import { getIntegrations } from "@/lib/integration/service";
+import { getSuperAdmin } from "@/lib/user/super-admin";
 import { getTranslate } from "@/lingodotdev/server";
-import { authOptions } from "@/modules/auth/lib/authOptions";
 import { getEnvironmentAuth } from "@/modules/environments/lib/utils";
 import { ProjectConfigNavigation } from "@/modules/projects/settings/components/project-config-navigation";
 import { Card } from "@/modules/ui/components/integration-card";
@@ -68,17 +67,7 @@ const Page = async (props) => {
   }
 
   // --- SUPER ADMIN VISIBILITY LOGIC ---
-  const session = await getServerSession(authOptions);
-  const isSuperAdminEmail = (session?.user as any)?.email === "reindolfpratt@gmail.com";
-  let isSuperAdmin = isSuperAdminEmail;
-
-  if (!isSuperAdmin && session?.user?.id) {
-    try {
-      const user = await prisma.user.findUnique({ where: { id: session.user.id }, select: { role: true } });
-      // @ts-ignore
-      if (user?.role === "super_admin") isSuperAdmin = true;
-    } catch (e) {}
-  }
+  const isSuperAdmin = Boolean(await getSuperAdmin());
 
   const globalSettings = await prisma.globalIntegrationSettings.findMany();
   const settingsMap = globalSettings.reduce(

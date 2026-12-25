@@ -1,9 +1,10 @@
 import { type Response } from "@prisma/client";
 import { notFound } from "next/navigation";
+import { TSavedSurveyProgress } from "@formbricks/types/formbricks-surveys";
 import { TProjectStyling } from "@formbricks/types/project";
-import { TResponseData } from "@formbricks/types/responses";
 import { TSurvey, TSurveyStyling } from "@formbricks/types/surveys/types";
 import { TUserLocale } from "@formbricks/types/user";
+import { getIsMonthlyResponseLimitReached } from "@/lib/billing/response-limit";
 import {
   IMPRINT_URL,
   IS_FORMBRICKS_CLOUD,
@@ -30,7 +31,10 @@ interface SurveyRendererProps {
     suId?: string;
   };
   singleUseId?: string;
-  singleUseResponse?: Pick<Response, "id" | "finished" | "data">;
+  /** Response the respondent started earlier through a single-use, personal or resume link */
+  existingResponse?: Pick<Response, "id" | "finished" | "data"> & Partial<Pick<Response, "ttc">>;
+  resumedBlockId?: string;
+  isResumed?: boolean;
   contactId?: string;
   isPreview: boolean;
   // New props - pre-fetched in parent
@@ -56,7 +60,9 @@ export const renderSurvey = async ({
   survey,
   searchParams,
   singleUseId,
-  singleUseResponse,
+  existingResponse,
+  resumedBlockId,
+  isResumed = false,
   contactId,
   isPreview,
   environmentContext,
@@ -81,8 +87,20 @@ export const renderSurvey = async ({
   }
 
   // Check if single-use survey has already been completed
-  if (singleUseResponse?.finished) {
+  if (existingResponse?.finished) {
     return <SurveyCompletedMessage singleUseMessage={survey.singleUse} />;
+  }
+
+  // Once the monthly responses are used up, only responses that are already counted can be continued
+  if (
+    !isPreview &&
+    !existingResponse &&
+    (await getIsMonthlyResponseLimitReached(
+      environmentContext.organizationId,
+      environmentContext.organizationBilling.limits
+    ))
+  ) {
+    return <SurveyInactive status="paused" />;
   }
 
   // Handle email verification flow if enabled
@@ -96,6 +114,10 @@ export const renderSurvey = async ({
       const emailVerificationDetails = await getEmailVerificationDetails(survey.id, token);
       emailVerificationStatus = emailVerificationDetails.status;
       verifiedEmail = emailVerificationDetails.email;
+    } else if (isResumed && typeof existingResponse?.data.verifiedEmail === "string") {
+      // The email address was verified before the response was started
+      emailVerificationStatus = "verified";
+      verifiedEmail = existingResponse.data.verifiedEmail;
     }
   }
 
@@ -127,6 +149,10 @@ export const renderSurvey = async ({
   const languageCode = getLanguageCode(langParam, isMultiLanguageAllowed, survey);
   const publicDomain = getPublicDomain();
 
+  const savedProgress: TSavedSurveyProgress | undefined = existingResponse
+    ? { data: existingResponse.data, ttc: existingResponse.ttc ?? {}, blockId: resumedBlockId }
+    : undefined;
+
   // Handle PIN-protected surveys
   if (survey.pin) {
     return (
@@ -136,7 +162,8 @@ export const renderSurvey = async ({
         publicDomain={publicDomain}
         project={project}
         singleUseId={singleUseId}
-        singleUseResponse={singleUseResponse}
+        existingResponseId={existingResponse?.id}
+        savedProgress={savedProgress}
         IMPRINT_URL={IMPRINT_URL}
         PRIVACY_URL={PRIVACY_URL}
         IS_FORMBRICKS_CLOUD={IS_FORMBRICKS_CLOUD}
@@ -163,8 +190,8 @@ export const renderSurvey = async ({
       languageCode={languageCode}
       isEmbed={isEmbed}
       singleUseId={singleUseId}
-      singleUseResponseId={singleUseResponse?.id}
-      resumedResponseData={singleUseResponse?.data as TResponseData | undefined}
+      existingResponseId={existingResponse?.id}
+      savedProgress={savedProgress}
       contactId={contactId}
       recaptchaSiteKey={RECAPTCHA_SITE_KEY}
       isSpamProtectionEnabled={isSpamProtectionEnabled}

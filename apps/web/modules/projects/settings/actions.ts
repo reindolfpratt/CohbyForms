@@ -5,6 +5,7 @@ import { ZId } from "@formbricks/types/common";
 import { OperationNotAllowedError } from "@formbricks/types/errors";
 import { ZProjectUpdateInput } from "@formbricks/types/project";
 import { getTeamsByOrganizationId } from "@/app/(app)/(onboarding)/lib/onboarding";
+import { assertPaidPlan } from "@/lib/billing/plans";
 import { getOrganization } from "@/lib/organization/service";
 import { getProject } from "@/lib/project/service";
 import { authenticatedActionClient } from "@/lib/utils/action-client";
@@ -67,6 +68,14 @@ export const updateProjectAction = authenticatedActionClient.schema(ZUpdateProje
           if (!canRemoveBranding) {
             throw new OperationNotAllowedError("You are not allowed to remove link survey branding");
           }
+        }
+      }
+
+      if (parsedInput.data.logo?.url) {
+        const project = await getProject(parsedInput.projectId);
+        // Other settings are saved together with the logo, so only a new logo needs a paid plan
+        if (project?.logo?.url !== parsedInput.data.logo.url) {
+          await assertPaidPlan(organizationId, "Uploading a logo is not part of the free plan");
         }
       }
 

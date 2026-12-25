@@ -278,6 +278,7 @@ export const ZSurveyMetadata = z.object({
   title: ZI18nString.optional(),
   description: ZI18nString.optional(),
   ogImage: z.string().url().optional(),
+  isSaveProgressHidden: z.boolean().optional(),
 });
 
 export type TSurveyMetadata = z.infer<typeof ZSurveyMetadata>;

@@ -12,12 +12,9 @@ import {
   SAML_TENANT,
   SIGNUP_ENABLED,
 } from "@/lib/constants";
+import { getCanCreateOrganizations } from "@/lib/organization/access";
 import { FormWrapper } from "@/modules/auth/components/form-wrapper";
-import {
-  getIsMultiOrgEnabled,
-  getIsSamlSsoEnabled,
-  getIsSsoEnabled,
-} from "@/modules/ee/license-check/lib/utils";
+import { getIsSamlSsoEnabled, getIsSsoEnabled } from "@/modules/ee/license-check/lib/utils";
 import { LoginForm } from "./components/login-form";
 
 export const metadata: Metadata = {
@@ -27,7 +24,7 @@ export const metadata: Metadata = {
 
 export const LoginPage = async () => {
   const [isMultiOrgEnabled, isSsoEnabled, isSamlSsoEnabled] = await Promise.all([
-    getIsMultiOrgEnabled(),
+    getCanCreateOrganizations(),
     getIsSsoEnabled(),
     getIsSamlSsoEnabled(),
   ]);

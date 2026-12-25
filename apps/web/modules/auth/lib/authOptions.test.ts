@@ -301,6 +301,7 @@ describe("authOptions", () => {
           locale: mockUser.locale,
           email: mockUser.email,
           emailVerified: mockUser.emailVerified,
+          role: "super_admin",
         } as any);
 
         const token = { email: mockUser.email };
@@ -310,7 +311,7 @@ describe("authOptions", () => {
         const result = await authOptions.callbacks.jwt({ token } as any);
         expect(result).toEqual({
           ...token,
-          profile: { id: mockUser.id },
+          profile: { id: mockUser.id, email: mockUser.email, role: "super_admin" },
         });
       });
 

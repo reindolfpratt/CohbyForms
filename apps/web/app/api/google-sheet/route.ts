@@ -2,6 +2,7 @@ import { google } from "googleapis";
 import { getServerSession } from "next-auth";
 import { NextRequest } from "next/server";
 import { responses } from "@/app/lib/api/response";
+import { getIsEnvironmentOnPaidPlan } from "@/lib/billing/plans";
 import {
   GOOGLE_SHEETS_CLIENT_ID,
   GOOGLE_SHEETS_CLIENT_SECRET,
@@ -31,6 +32,9 @@ export const GET = async (req: NextRequest) => {
   const canUserAccessEnvironment = await hasUserEnvironmentAccess(session?.user.id, environmentId);
   if (!canUserAccessEnvironment) {
     return responses.unauthorizedResponse();
+  }
+  if (!(await getIsEnvironmentOnPaidPlan(environmentId))) {
+    return responses.forbiddenResponse("Integrations are not part of the free plan");
   }
 
   const client_id = GOOGLE_SHEETS_CLIENT_ID;

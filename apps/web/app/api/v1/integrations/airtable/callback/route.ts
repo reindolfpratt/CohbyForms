@@ -4,6 +4,7 @@ import { logger } from "@formbricks/logger";
 import { responses } from "@/app/lib/api/response";
 import { TSessionAuthentication, withV1ApiWrapper } from "@/app/lib/api/with-api-logging";
 import { fetchAirtableAuthToken } from "@/lib/airtable/service";
+import { getIsEnvironmentOnPaidPlan } from "@/lib/billing/plans";
 import { AIRTABLE_CLIENT_ID, WEBAPP_URL } from "@/lib/constants";
 import { hasUserEnvironmentAccess } from "@/lib/environment/auth";
 import { createOrUpdateIntegration } from "@/lib/integration/service";
@@ -48,6 +49,11 @@ export const GET = withV1ApiWrapper({
     if (!canUserAccessEnvironment) {
       return {
         response: responses.unauthorizedResponse(),
+      };
+    }
+    if (!(await getIsEnvironmentOnPaidPlan(environmentId))) {
+      return {
+        response: responses.forbiddenResponse("Integrations are not part of the free plan"),
       };
     }
 

@@ -120,6 +120,7 @@ export const LinkSettingsTab = ({ isReadOnly, locale, isStorageConfigured }: Lin
     };
 
     const updatedSurveyMetadata: TSurveyMetadata = {
+      ...currentSurveyMetadata,
       title: updatedTitle,
       description: updatedDescription,
       ogImage: data.ogImage || undefined,

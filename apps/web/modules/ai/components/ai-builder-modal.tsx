@@ -4,7 +4,9 @@ import { SparklesIcon } from "lucide-react";
 import { useState } from "react";
 import toast from "react-hot-toast";
 import { TTemplate } from "@formbricks/types/templates";
+import { getFormattedErrorMessage } from "@/lib/utils/helper";
 import { generateSurveyAction } from "@/modules/ai/actions";
+import { MAX_PROMPT_LENGTH } from "@/modules/ai/lib/constants";
 import { Button } from "@/modules/ui/components/button";
 import {
   Dialog,
@@ -34,12 +36,16 @@ export const AIBuilderModal = ({ open, setOpen, environmentId, onGenerated }: AI
 
     setLoading(true);
     try {
-      const template = await generateSurveyAction(environmentId, prompt);
-      onGenerated(template);
+      const result = await generateSurveyAction({ environmentId, prompt });
+      if (!result?.data) {
+        toast.error(getFormattedErrorMessage(result));
+        return;
+      }
+      onGenerated(result.data);
       setOpen(false);
       toast.success("Survey generated successfully!");
-    } catch (error: any) {
-      toast.error(error.message || "Failed to generate survey. Please check your AI keys.");
+    } catch {
+      toast.error("Failed to generate survey. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -61,6 +67,8 @@ export const AIBuilderModal = ({ open, setOpen, environmentId, onGenerated }: AI
           <textarea
             className="focus:border-brand-dark min-h-[150px] w-full rounded-md border border-slate-300 bg-transparent px-3 py-2 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-400 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
             placeholder="e.g., A customer satisfaction survey for a coffee shop with 5 questions about service, quality, and atmosphere."
+            aria-label="Survey description"
+            maxLength={MAX_PROMPT_LENGTH}
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
             disabled={loading}

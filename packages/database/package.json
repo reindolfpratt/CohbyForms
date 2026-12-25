@@ -9,6 +9,7 @@
   "files": [
     "dist",
     "schema.prisma",
+    "baseline",
     "migration"
   ],
   "exports": {
@@ -32,6 +33,7 @@
     "build": "pnpm generate && vite build",
     "dev": "vite build --watch",
     "db:migrate:deploy": "env DATABASE_URL=\"${MIGRATE_DATABASE_URL:-$DATABASE_URL}\" node ./dist/scripts/apply-migrations.js",
+    "db:migrate:vercel": "node ./dist/scripts/deploy-migrations.js",
     "db:migrate:dev": "pnpm build && dotenv -e ../../.env -- sh -c \"pnpm prisma generate && node ./dist/scripts/apply-migrations.js\"",
     "db:create-saml-database:deploy": "env SAML_DATABASE_URL=\"${SAML_DATABASE_URL}\" node ./dist/scripts/create-saml-database.js",
     "db:create-saml-database:dev": "dotenv -e ../../.env -- node ./dist/scripts/create-saml-database.js",
@@ -43,6 +45,7 @@
     "format": "prisma format",
     "generate": "prisma generate",
     "lint": "eslint ./src --fix",
+    "test": "tsx --test \"src/**/*.test.ts\"",
     "generate-data-migration": "tsx ./src/scripts/generate-data-migration.ts",
     "create-migration": "dotenv -e ../../.env -- tsx ./src/scripts/create-migration.ts"
   },

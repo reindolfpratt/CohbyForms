@@ -12,6 +12,7 @@ interface TeamsViewProps {
   membershipRole?: TOrganizationRole;
   currentUserId: string;
   isAccessControlAllowed: boolean;
+  environmentId: string;
 }
 
 export const TeamsView = async ({
@@ -19,6 +20,7 @@ export const TeamsView = async ({
   membershipRole,
   currentUserId,
   isAccessControlAllowed,
+  environmentId,
 }: TeamsViewProps) => {
   const t = await getTranslate();
 
@@ -49,7 +51,12 @@ export const TeamsView = async ({
         <UpgradePrompt
           title={t("environments.settings.teams.unlock_teams_title")}
           description={t("environments.settings.teams.unlock_teams_description")}
-          buttons={[]}
+          buttons={[
+            {
+              text: t("common.start_free_trial"),
+              href: `/environments/${environmentId}/settings/billing`,
+            },
+          ]}
         />
       )}
     </SettingsCard>

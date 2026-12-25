@@ -9,6 +9,7 @@ import { getUserByEmail } from "@/modules/auth/lib/user";
 import { applyIPRateLimit } from "@/modules/core/rate-limit/helpers";
 import { rateLimitConfigs } from "@/modules/core/rate-limit/rate-limit-configs";
 import { sendForgotPasswordEmail } from "@/modules/email";
+import { assertEmailServerAvailable } from "@/modules/email/lib/assert-email-sent";
 
 const ZForgotPasswordAction = z.object({
   email: ZUserEmail,
@@ -22,6 +23,8 @@ export const forgotPasswordAction = actionClient
     if (PASSWORD_RESET_DISABLED) {
       throw new OperationNotAllowedError("Password reset is disabled");
     }
+
+    await assertEmailServerAvailable();
 
     const user = await getUserByEmail(parsedInput.email);
 

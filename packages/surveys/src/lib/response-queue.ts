@@ -74,6 +74,21 @@ export class ResponseQueue {
     }
   }
 
+  /** Resolves once everything queued has been sent, or with false if that failed */
+  async flush(): Promise<boolean> {
+    while (this.isRequestInProgress || this.queue.length > 0) {
+      if (this.isRequestInProgress) {
+        await delay(50);
+        continue;
+      }
+
+      const { success } = await this.processQueue();
+      if (!success) return false;
+    }
+
+    return true;
+  }
+
   private async sendResponseWithRetry(responseUpdate: TResponseUpdate): Promise<{
     success: boolean;
     quotaFullResponse?: TQuotaFullResponse;
@@ -177,15 +192,6 @@ export class ResponseQueue {
         if (!response.ok) {
           return err(response.error);
         }
-
-        // Also call setSurveyState on update so React state is synced
-        console.log(
-          "[SaveProgress Debug] Response UPDATE succeeded, responseId:",
-          this.surveyState.responseId
-        );
-        if (this.config.setSurveyState) {
-          this.config.setSurveyState(this.surveyState);
-        }
       } else {
         response = await this.api.createResponse({
           ...responseUpdate,
@@ -203,7 +209,6 @@ export class ResponseQueue {
         }
 
         this.surveyState.updateResponseId(response.data.id);
-        console.log("[SaveProgress Debug] Response CREATED, new responseId:", response.data.id);
         if (this.config.setSurveyState) {
           this.config.setSurveyState(this.surveyState);
         }

@@ -20,6 +20,9 @@ vi.mock("@formbricks/database", () => ({
       update: vi.fn(),
       delete: vi.fn(),
     },
+    surveyFollowUp: {
+      update: vi.fn(),
+    },
   },
 }));
 
@@ -457,32 +460,16 @@ describe("Survey Editor Library Tests", () => {
 
       await updateSurvey(updatedSurvey);
 
+      expect(prisma.surveyFollowUp.update).toHaveBeenCalledExactlyOnceWith({
+        where: { id: "f1" },
+        data: expect.objectContaining({ name: "Existing Follow Up" }),
+      });
       expect(prisma.survey.update).toHaveBeenCalledWith({
         where: { id: "survey123" },
         data: expect.objectContaining({
           followUps: {
-            updateMany: [
-              {
-                where: {
-                  id: "f1",
-                },
-                data: expect.objectContaining({
-                  name: "Existing Follow Up",
-                }),
-              },
-            ],
-            createMany: {
-              data: [
-                expect.objectContaining({
-                  name: "New Follow Up",
-                }),
-              ],
-            },
-            deleteMany: [
-              {
-                id: "f3",
-              },
-            ],
+            create: [expect.objectContaining({ id: "f2", name: "New Follow Up" })],
+            deleteMany: { id: { in: ["f3"] } },
           },
         }),
         select: expect.any(Object),

@@ -4,12 +4,12 @@ import { z } from "zod";
 import { OperationNotAllowedError } from "@formbricks/types/errors";
 import { TUserNotificationSettings } from "@formbricks/types/user";
 import { createMembership } from "@/lib/membership/service";
+import { getCanCreateOrganizations } from "@/lib/organization/access";
 import { createOrganization } from "@/lib/organization/service";
 import { updateUser } from "@/lib/user/service";
 import { authenticatedActionClient } from "@/lib/utils/action-client";
 import { AuthenticatedActionClientCtx } from "@/lib/utils/action-client/types/context";
 import { withAuditLogging } from "@/modules/ee/audit-logs/lib/handler";
-import { getIsMultiOrgEnabled } from "@/modules/ee/license-check/lib/utils";
 import { createProject } from "@/modules/projects/settings/lib/project";
 
 const ZCreateOrganizationAction = z.object({
@@ -21,10 +21,10 @@ export const createOrganizationAction = authenticatedActionClient.schema(ZCreate
     "created",
     "organization",
     async ({ ctx, parsedInput }: { ctx: AuthenticatedActionClientCtx; parsedInput: Record<string, any> }) => {
-      const isMultiOrgEnabled = await getIsMultiOrgEnabled();
+      const isMultiOrgEnabled = await getCanCreateOrganizations();
       if (!isMultiOrgEnabled)
         throw new OperationNotAllowedError(
-          "Creating Multiple organization is restricted on your instance of Formbricks"
+          "Creating more than one organization is not enabled on this installation"
         );
 
       const newOrganization = await createOrganization({

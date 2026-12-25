@@ -75,5 +75,24 @@
     "value_must_equal": "يجب أن تساوي القيمة {value}",
     "value_must_not_contain": "يجب ألا تحتوي القيمة على {value}",
     "value_must_not_equal": "يجب ألا تساوي القيمة {value}"
+  },
+  "save_progress": {
+    "cancel": "إلغاء",
+    "close": "إغلاق",
+    "copied": "تم النسخ!",
+    "copy": "نسخ",
+    "copy_link_to_resume": "انسخ هذا الرابط للمتابعة لاحقًا:",
+    "email_address": "عنوان البريد الإلكتروني",
+    "enter_email_to_resume": "أدخل بريدك الإلكتروني لتلقي رابط لمتابعة النموذج لاحقًا.",
+    "error_occurred": "حدث خطأ ما. يرجى المحاولة مرة أخرى.",
+    "link_sent": "تم إرسال الرابط! تحقق من بريدك الوارد.",
+    "no_progress_to_save": "لا يوجد ما يمكن حفظه بعد. يرجى الإجابة عن سؤال واحد على الأقل.",
+    "not_available_in_preview": "الحفظ غير متاح في المعاينة.",
+    "progress_saved": "تم حفظ تقدمك!",
+    "save_and_continue": "حفظ والمتابعة لاحقًا",
+    "save_and_continue_later": "حفظ والمتابعة لاحقًا",
+    "send_link": "إرسال الرابط",
+    "sending": "جارٍ الإرسال...",
+    "too_many_attempts": "محاولات كثيرة جدًا. يرجى المحاولة لاحقًا."
   }
 }

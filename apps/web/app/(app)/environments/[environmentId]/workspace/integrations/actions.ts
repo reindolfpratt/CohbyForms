@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { ZId } from "@formbricks/types/common";
 import { ZIntegrationInput } from "@formbricks/types/integration";
+import { assertPaidPlan } from "@/lib/billing/plans";
 import { createOrUpdateIntegration, deleteIntegration } from "@/lib/integration/service";
 import { authenticatedActionClient } from "@/lib/utils/action-client";
 import { checkAuthorizationUpdated } from "@/lib/utils/action-client/action-client-middleware";
@@ -50,6 +51,8 @@ export const createOrUpdateIntegrationAction = authenticatedActionClient
             },
           ],
         });
+
+        await assertPaidPlan(organizationId, "Integrations are not part of the free plan");
 
         ctx.auditLoggingCtx.organizationId = organizationId;
         const result = await createOrUpdateIntegration(

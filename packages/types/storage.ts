@@ -105,6 +105,8 @@ export const ZUploadPrivateFileRequest = z
   .object({
     fileName: z.string().trim().min(1),
     fileType: z.string().trim().min(1),
+    // In bytes. The storage only accepts an upload of exactly this size.
+    fileSize: z.number().int().positive(),
     allowedFileExtensions: z.array(ZAllowedFileExtension).optional(),
     surveyId: z.string().cuid2(),
     environmentId: z.string().cuid2(),
@@ -144,6 +146,8 @@ export const ZUploadPublicFileRequest = z
   .object({
     fileName: z.string().trim().min(1),
     fileType: z.string().trim().min(1),
+    // In bytes. The storage only accepts an upload of exactly this size.
+    fileSize: z.number().int().positive(),
     environmentId: z.string().cuid2(),
     allowedFileExtensions: z.array(ZAllowedFileExtension).optional(),
   })

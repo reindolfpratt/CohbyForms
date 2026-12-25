@@ -384,6 +384,11 @@ const nextConfig = {
   async rewrites() {
     return [
       {
+        // Websites that were set up before the rename still load the script from here
+        source: "/js/formbricks.umd.cjs",
+        destination: "/js/cohbyforms.umd.cjs",
+      },
+      {
         source: "/api/packages/website",
         destination: "/js/cohbyforms.umd.cjs",
       },
@@ -471,6 +476,5 @@ const sentryOptions = {
 // Always enable Sentry plugin to inject Debug IDs
 // Runtime Sentry reporting still depends on DSN being set via environment variables
 const exportConfig = process.env.SENTRY_AUTH_TOKEN ? withSentryConfig(nextConfig, sentryOptions) : nextConfig;
-
 
 export default exportConfig;

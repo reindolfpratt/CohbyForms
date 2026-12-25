@@ -145,6 +145,9 @@ describe("ApiClient", () => {
         type: "image/jpeg",
       });
       expect(fileUrl).toBe("https://fake-file-url.com");
+      // "abcd" in base64 is 3 bytes: the server signs the upload for exactly this size
+      const signingRequest = vi.mocked(global.fetch).mock.calls[0][1];
+      expect(JSON.parse(signingRequest?.body as string)).toMatchObject({ fileSize: 3 });
     });
 
     test("throws an error if file is invalid", async () => {
@@ -166,6 +169,17 @@ describe("ApiClient", () => {
           type: "image/jpeg",
         })
       ).rejects.toThrow("Invalid file name");
+    });
+
+    test("throws a FileTooLargeError if the server refuses the file size", async () => {
+      vi.mocked(global.fetch).mockResolvedValueOnce({
+        ok: false,
+        status: 400,
+        json: async () => ({ details: { fileSize: "The file is larger than the allowed size" } }),
+      } as unknown as Response);
+      await expect(() =>
+        client.uploadFile({ base64: "data:image/jpeg;base64,abcd", name: "test.jpg", type: "image/jpeg" })
+      ).rejects.toMatchObject({ name: "FileTooLargeError" });
     });
 
     test("throws an error if actual upload fails", async () => {
@@ -197,21 +211,6 @@ describe("ApiClient", () => {
     });
 
     test('throws "Error uploading file" if base64 is invalid', async () => {
-      // Mock the initial "signing" fetch to succeed
-      vi.mocked(global.fetch).mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({
-          data: {
-            // Presigned fields present
-            presignedFields: { policy: "testPolicy" },
-            signedUrl: "https://fake-s3-url.com",
-            fileUrl: "https://fake-file-url.com",
-            signingData: null,
-            updatedFileName: "test.jpg",
-          },
-        }),
-      } as unknown as Response);
-
       // Provide an invalid base64 so that atob throws
       const invalidBase64 = "data:image/jpeg;base64,####";
       await expect(() =>

@@ -5,7 +5,6 @@ import {
   EMAIL_VERIFICATION_DISABLED,
   GITHUB_OAUTH_ENABLED,
   GOOGLE_OAUTH_ENABLED,
-  IS_FORMBRICKS_CLOUD,
   IS_TURNSTILE_CONFIGURED,
   OIDC_DISPLAY_NAME,
   OIDC_OAUTH_ENABLED,
@@ -13,44 +12,29 @@ import {
   SAML_OAUTH_ENABLED,
   SAML_PRODUCT,
   SAML_TENANT,
-  SIGNUP_ENABLED,
   TERMS_URL,
   TURNSTILE_SITE_KEY,
   WEBAPP_URL,
 } from "@/lib/constants";
-import { verifyInviteToken } from "@/lib/jwt";
 import { findMatchingLocale } from "@/lib/utils/locale";
 import { FormWrapper } from "@/modules/auth/components/form-wrapper";
-import { getIsValidInviteToken } from "@/modules/auth/signup/lib/invite";
-import {
-  getIsMultiOrgEnabled,
-  getIsSamlSsoEnabled,
-  getIsSsoEnabled,
-} from "@/modules/ee/license-check/lib/utils";
+import { getIsPublicSignupEnabled, getIsUsableInviteToken } from "@/modules/auth/signup/lib/access";
+import { getIsSamlSsoEnabled, getIsSsoEnabled } from "@/modules/ee/license-check/lib/utils";
 import { SignupForm } from "./components/signup-form";
 
 export const SignupPage = async ({ searchParams: searchParamsProps }) => {
   const searchParams = await searchParamsProps;
   const inviteToken = searchParams["inviteToken"] ?? null;
-  const [isMultOrgEnabled, isSsoEnabled, isSamlSsoEnabled] = await Promise.all([
-    getIsMultiOrgEnabled(),
+  const [isPublicSignupEnabled, isSsoEnabled, isSamlSsoEnabled] = await Promise.all([
+    getIsPublicSignupEnabled(),
     getIsSsoEnabled(),
     getIsSamlSsoEnabled(),
   ]);
 
   const samlSsoEnabled = isSamlSsoEnabled && SAML_OAUTH_ENABLED;
   const locale = await findMatchingLocale();
-  if (!SIGNUP_ENABLED || !isMultOrgEnabled) {
-    if (!inviteToken) notFound();
-
-    try {
-      const { inviteId } = verifyInviteToken(inviteToken);
-      const isValidInviteToken = await getIsValidInviteToken(inviteId);
-
-      if (!isValidInviteToken) notFound();
-    } catch {
-      notFound();
-    }
+  if (!isPublicSignupEnabled && !(inviteToken && (await getIsUsableInviteToken(inviteToken)))) {
+    notFound();
   }
 
   const emailFromSearchParams = searchParams["email"];
@@ -76,7 +60,6 @@ export const SignupPage = async ({ searchParams: searchParamsProps }) => {
         samlTenant={SAML_TENANT}
         samlProduct={SAML_PRODUCT}
         turnstileSiteKey={TURNSTILE_SITE_KEY}
-        isFormbricksCloud={IS_FORMBRICKS_CLOUD}
       />
     </FormWrapper>
   );

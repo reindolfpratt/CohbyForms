@@ -9,15 +9,16 @@ import { INVITE_DISABLED, IS_FORMBRICKS_CLOUD } from "@/lib/constants";
 import { createInviteToken } from "@/lib/jwt";
 import { getMembershipByUserIdOrganizationId } from "@/lib/membership/service";
 import { getAccessFlags } from "@/lib/membership/utils";
+import { getCanCreateOrganizations } from "@/lib/organization/access";
 import { authenticatedActionClient } from "@/lib/utils/action-client";
 import { checkAuthorizationUpdated } from "@/lib/utils/action-client/action-client-middleware";
 import { AuthenticatedActionClientCtx } from "@/lib/utils/action-client/types/context";
 import { getOrganizationIdFromInviteId } from "@/lib/utils/helper";
 import { withAuditLogging } from "@/modules/ee/audit-logs/lib/handler";
-import { getIsMultiOrgEnabled } from "@/modules/ee/license-check/lib/utils";
 import { checkRoleManagementPermission } from "@/modules/ee/role-management/actions";
 import { getTeamsWhereUserIsAdmin } from "@/modules/ee/teams/lib/roles";
 import { sendInviteMemberEmail } from "@/modules/email";
+import { assertEmailSent } from "@/modules/email/lib/assert-email-sent";
 import {
   deleteMembership,
   getMembershipsByUserId,
@@ -185,12 +186,13 @@ export const resendInviteAction = authenticatedActionClient.schema(ZResendInvite
       ctx.auditLoggingCtx.oldObject = { ...invite };
       const updatedInvite = await resendInvite(parsedInput.inviteId);
       ctx.auditLoggingCtx.newObject = updatedInvite;
-      await sendInviteMemberEmail(
+      const isEmailSent = await sendInviteMemberEmail(
         parsedInput.inviteId,
         updatedInvite.email,
         invite?.creator?.name ?? "",
         updatedInvite.name ?? ""
       );
+      await assertEmailSent(isEmailSent, ctx.user.locale);
       return updatedInvite;
     }
   )
@@ -325,11 +327,15 @@ export const inviteUserAction = authenticatedActionClient.schema(ZInviteUserActi
         teamIds: parsedInput.teamIds,
       };
 
-      if (inviteId) {
-        await sendInviteMemberEmail(inviteId, parsedInput.email, ctx.user.name ?? "", parsedInput.name ?? "");
-      }
+      const isEmailSent = await sendInviteMemberEmail(
+        inviteId,
+        parsedInput.email,
+        ctx.user.name ?? "",
+        parsedInput.name ?? ""
+      );
 
-      return inviteId;
+      // The invite exists either way, its link can also be shared by hand
+      return { inviteId, isEmailSent };
     }
   )
 );
@@ -362,7 +368,7 @@ export const leaveOrganizationAction = authenticatedActionClient.schema(ZLeaveOr
 
       const { isOwner } = getAccessFlags(membership.role);
 
-      const isMultiOrgEnabled = await getIsMultiOrgEnabled();
+      const isMultiOrgEnabled = await getCanCreateOrganizations();
 
       if (isOwner) {
         throw new OperationNotAllowedError("You cannot leave an organization you own");

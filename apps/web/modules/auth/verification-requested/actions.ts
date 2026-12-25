@@ -10,6 +10,7 @@ import { applyIPRateLimit } from "@/modules/core/rate-limit/helpers";
 import { rateLimitConfigs } from "@/modules/core/rate-limit/rate-limit-configs";
 import { withAuditLogging } from "@/modules/ee/audit-logs/lib/handler";
 import { sendVerificationEmail } from "@/modules/email";
+import { assertEmailSent } from "@/modules/email/lib/assert-email-sent";
 
 const ZResendVerificationEmailAction = z.object({
   email: ZUserEmail,
@@ -32,7 +33,10 @@ export const resendVerificationEmailAction = actionClient.schema(ZResendVerifica
         };
       }
       ctx.auditLoggingCtx.userId = user.id;
-      await sendVerificationEmail({ id: user.id, email: user.email, locale: user.locale });
+      await assertEmailSent(
+        await sendVerificationEmail({ id: user.id, email: user.email, locale: user.locale }),
+        user.locale
+      );
       return {
         success: true,
       };

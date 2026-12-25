@@ -38,6 +38,7 @@ export const handleFileUpload = async (
     const payload = {
       fileName: file.name,
       fileType: file.type,
+      fileSize: file.size,
       allowedFileExtensions,
       environmentId,
     };
@@ -52,7 +53,13 @@ export const handleFileUpload = async (
 
     if (!response.ok) {
       if (response.status === 400) {
-        const json = (await response.json()) as { details?: { fileName?: string } };
+        const json = (await response.json()) as { details?: { fileName?: string; fileSize?: string } };
+        if (json.details?.fileSize) {
+          return {
+            error: FileUploadError.FILE_SIZE_EXCEEDED,
+            url: "",
+          };
+        }
         if (json.details?.fileName) {
           return {
             error: FileUploadError.INVALID_FILE_NAME,

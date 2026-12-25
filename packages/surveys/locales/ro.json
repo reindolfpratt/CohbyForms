@@ -75,5 +75,24 @@
     "value_must_equal": "Valoarea trebuie să fie egală cu {value}",
     "value_must_not_contain": "Valoarea nu trebuie să conțină {value}",
     "value_must_not_equal": "Valoarea nu trebuie să fie egală cu {value}"
+  },
+  "save_progress": {
+    "cancel": "Anulează",
+    "close": "Închide",
+    "copied": "Copiat!",
+    "copy": "Copiază",
+    "copy_link_to_resume": "Copiază acest link pentru a continua mai târziu:",
+    "email_address": "Adresă de e-mail",
+    "enter_email_to_resume": "Introdu adresa de e-mail pentru a primi un link cu care să continui mai târziu.",
+    "error_occurred": "Ceva nu a funcționat. Încearcă din nou.",
+    "link_sent": "Link trimis! Verifică-ți căsuța de e-mail.",
+    "no_progress_to_save": "Nu există încă nimic de salvat. Răspunde la cel puțin o întrebare.",
+    "not_available_in_preview": "Salvarea nu este disponibilă în previzualizare.",
+    "progress_saved": "Progresul tău a fost salvat!",
+    "save_and_continue": "Salvează și continuă mai târziu",
+    "save_and_continue_later": "Salvează și continuă mai târziu",
+    "send_link": "Trimite linkul",
+    "sending": "Se trimite...",
+    "too_many_attempts": "Prea multe încercări. Încearcă din nou mai târziu."
   }
 }

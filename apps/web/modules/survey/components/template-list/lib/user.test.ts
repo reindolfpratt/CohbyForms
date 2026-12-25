@@ -58,6 +58,7 @@ describe("updateUser", () => {
         locale: true,
         lastLoginAt: true,
         isActive: true,
+        role: true,
       },
     });
 

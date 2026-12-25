@@ -47,12 +47,6 @@ const ErrorBoundary = ({ error, reset }: { error: Error; reset: () => void }) =>
             </Button>
             <Button onClick={() => (window.location.href = "/")}>{t("common.go_to_dashboard")}</Button>
           </div>
-          <div className="mt-8 text-xs text-slate-400">
-            Troubleshooting?{" "}
-            <a href="/api/debug" className="underline hover:text-slate-600" target="_blank">
-              View Debug Data (JSON)
-            </a>
-          </div>
         </div>
       )}
     </div>

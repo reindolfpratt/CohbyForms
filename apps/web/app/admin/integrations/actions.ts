@@ -1,25 +1,16 @@
 "use server";
 
-import { getServerSession } from "next-auth";
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
 import { prisma } from "@formbricks/database";
-import { authOptions } from "@/modules/auth/lib/authOptions";
+import { ADMIN_INTEGRATION_TYPES, TAdminIntegrationType } from "@/app/admin/lib/integration-types";
+import { assertSuperAdmin } from "@/lib/user/super-admin";
 
-// remove unused import
-// import { TIntegrationType } from "@formbricks/types/integration";
+const ZToggleIntegration = z.object({ type: z.enum(ADMIN_INTEGRATION_TYPES), isEnabled: z.boolean() });
 
-export async function toggleIntegrationAction(type: string, isEnabled: boolean) {
-  const session = await getServerSession(authOptions);
-
-  // Security Check (duplicate of layout but good for safety)
-  if ((session?.user as any)?.email !== "reindolfpratt@gmail.com") {
-    // Fallback DB check if needed, but for now email is primary super admin
-    const user = await prisma.user.findUnique({ where: { id: session?.user?.id } });
-    // @ts-ignore
-    if (user?.role !== "super_admin") {
-      throw new Error("Unauthorized");
-    }
-  }
+export async function toggleIntegrationAction(integrationType: TAdminIntegrationType, enabled: boolean) {
+  await assertSuperAdmin();
+  const { type, isEnabled } = ZToggleIntegration.parse({ type: integrationType, isEnabled: enabled });
 
   await prisma.globalIntegrationSettings.upsert({
     where: { type },
@@ -28,5 +19,5 @@ export async function toggleIntegrationAction(type: string, isEnabled: boolean) 
   });
 
   revalidatePath("/admin/integrations");
-  revalidatePath("/(app)/environments/[environmentId]/workspace/integrations"); // Revalidate user facing page
+  revalidatePath("/(app)/environments/[environmentId]/workspace/integrations", "page");
 }

@@ -10,7 +10,6 @@ import { HowToSendCard } from "@/modules/survey/editor/components/how-to-send-ca
 import { RecontactOptionsCard } from "@/modules/survey/editor/components/recontact-options-card";
 import { ResponseOptionsCard } from "@/modules/survey/editor/components/response-options-card";
 import { SurveyPlacementCard } from "@/modules/survey/editor/components/survey-placement-card";
-import { TargetingLockedCard } from "@/modules/survey/editor/components/targeting-locked-card";
 import { WhenToSendCard } from "@/modules/survey/editor/components/when-to-send-card";
 
 interface SettingsViewProps {
@@ -50,27 +49,18 @@ export const SettingsView = ({
     <div className="mt-12 space-y-3 p-5">
       <HowToSendCard localSurvey={localSurvey} setLocalSurvey={setLocalSurvey} environment={environment} />
 
-      {localSurvey.type === "app" ? (
-        <div>
-          {isUserTargetingAllowed ? (
-            <div className="relative">
-              <div className="blur-none">
-                <TargetingCard
-                  key={localSurvey.segment?.id}
-                  localSurvey={localSurvey}
-                  setLocalSurvey={setLocalSurvey}
-                  environmentId={environment.id}
-                  contactAttributeKeys={contactAttributeKeys}
-                  segments={segments}
-                  initialSegment={segments.find((segment) => segment.id === localSurvey.segment?.id)}
-                />
-              </div>
-            </div>
-          ) : (
-            <TargetingLockedCard />
-          )}
-        </div>
-      ) : null}
+      {/* Targeting needs a licence, no plan unlocks it: without one there is nothing to offer here */}
+      {isAppSurvey && isUserTargetingAllowed && (
+        <TargetingCard
+          key={localSurvey.segment?.id}
+          localSurvey={localSurvey}
+          setLocalSurvey={setLocalSurvey}
+          environmentId={environment.id}
+          contactAttributeKeys={contactAttributeKeys}
+          segments={segments}
+          initialSegment={segments.find((segment) => segment.id === localSurvey.segment?.id)}
+        />
+      )}
 
       <WhenToSendCard
         localSurvey={localSurvey}

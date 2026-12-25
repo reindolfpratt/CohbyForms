@@ -95,7 +95,11 @@ export const OrganizationActions = ({
       });
       if (inviteUserActionResult?.data) {
         router.refresh();
-        toast.success(t("environments.settings.general.member_invited_successfully"));
+        if (inviteUserActionResult.data.isEmailSent) {
+          toast.success(t("environments.settings.general.member_invited_successfully"));
+        } else {
+          toast.error(t("environments.settings.general.invite_email_not_sent"));
+        }
       } else {
         const errorMessage = getFormattedErrorMessage(inviteUserActionResult);
         toast.error(errorMessage);
@@ -113,20 +117,31 @@ export const OrganizationActions = ({
           return {
             email,
             success: Boolean(inviteUserActionResult?.data),
+            isEmailSent: Boolean(inviteUserActionResult?.data?.isEmailSent),
           };
         })
       );
+      router.refresh();
+
       let failedInvites: string[] = [];
       let successInvites: string[] = [];
+      let unsentInvites: string[] = [];
       invitePromises.forEach((invite) => {
         if (!invite.success) {
           failedInvites.push(invite.email);
+        } else if (!invite.isEmailSent) {
+          unsentInvites.push(invite.email);
         } else {
           successInvites.push(invite.email);
         }
       });
       if (failedInvites.length > 0) {
         toast.error(`${failedInvites.length} ${t("environments.settings.general.invites_failed")}`);
+      }
+      if (unsentInvites.length > 0) {
+        toast.error(
+          `${unsentInvites.join(", ")}: ${t("environments.settings.general.invite_email_not_sent")}`
+        );
       }
       if (successInvites.length > 0) {
         toast.success(

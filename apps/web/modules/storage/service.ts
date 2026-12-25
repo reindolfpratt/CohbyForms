@@ -9,7 +9,7 @@ import {
   getSignedUploadUrl,
 } from "@formbricks/storage";
 import { Result, err, ok } from "@formbricks/types/error-handlers";
-import { TAccessType } from "@formbricks/types/storage";
+import { TAccessType, TAllowedFileExtension, mimeTypes } from "@formbricks/types/storage";
 import { WEBAPP_URL } from "@/lib/constants";
 import { getPublicDomain } from "@/lib/getPublicUrl";
 import { sanitizeFileName } from "./utils";
@@ -17,7 +17,7 @@ import { sanitizeFileName } from "./utils";
 export const getSignedUrlForUpload = async (
   fileName: string,
   environmentId: string,
-  fileType: string,
+  fileSize: number,
   accessType: TAccessType,
   maxFileUploadSize: number = 1024 * 1024 * 10 // 10MB
 ): Promise<
@@ -42,8 +42,8 @@ export const getSignedUrlForUpload = async (
 
     const signedUrlResult = await getSignedUploadUrl(
       updatedFileName,
-      fileType,
       `${environmentId}/${accessType}`,
+      fileSize,
       maxFileUploadSize
     );
 
@@ -70,6 +70,12 @@ export const getSignedUrlForUpload = async (
   }
 };
 
+/** Browsers must not trust the type that the uploader sent, so it is derived from the file extension */
+const getContentType = (fileName: string): string => {
+  const extension = fileName.split(".").pop()?.toLowerCase() as TAllowedFileExtension;
+  return mimeTypes[extension] ?? "application/octet-stream";
+};
+
 export const getSignedUrlForDownload = async (
   fileName: string,
   environmentId: string,
@@ -79,7 +85,7 @@ export const getSignedUrlForDownload = async (
     const fileNameDecoded = decodeURIComponent(fileName);
     const fileKey = `${environmentId}/${accessType}/${fileNameDecoded}`;
 
-    const signedUrlResult = await getSignedDownloadUrl(fileKey);
+    const signedUrlResult = await getSignedDownloadUrl(fileKey, getContentType(fileNameDecoded));
 
     if (!signedUrlResult.ok) {
       return signedUrlResult;

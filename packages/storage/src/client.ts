@@ -32,6 +32,7 @@ export const createS3ClientFromEnv = (): Result<S3Client, StorageError> => {
     // Without this, the AWS SDK v3 defaults to "WHEN_SUPPORTED" and automatically appends
     // x-amz-checksum-crc32 and x-amz-sdk-checksum-algorithm to presigned URLs.
     // Cloudflare R2 does not support these checksum parameters and returns a 403.
+    // Never remove headers from a signed request to work around this: the storage then rejects the signature.
     const s3Config: S3ClientConfig = {
       endpoint: S3_ENDPOINT_URL,
       forcePathStyle: S3_FORCE_PATH_STYLE,
@@ -54,49 +55,7 @@ export const createS3ClientFromEnv = (): Result<S3Client, StorageError> => {
       };
     }
 
-    const s3ClientInstance = new S3Client(s3Config);
-
-    // R2 FIX: Strip all checksum-related params AFTER the presigner has run.
-    // The presigner operates at 'finalizeRequest', so middleware must be at
-    // 'finalizeRequest' priority 'low' to run after it and catch everything.
-    s3ClientInstance.middlewareStack.add(
-      (next) => (args) => {
-        const request = args.request as any;
-
-        // Strip from headers
-        if (request.headers) {
-          for (const key of Object.keys(request.headers)) {
-            if (
-              key.startsWith("x-amz-checksum") ||
-              key === "x-amz-sdk-checksum-algorithm" ||
-              key === "x-amz-content-sha256"
-            ) {
-              delete request.headers[key];
-            }
-          }
-        }
-
-        // Strip from query string (presigned URL params)
-        if (request.query) {
-          for (const key of Object.keys(request.query)) {
-            const lower = key.toLowerCase();
-            if (lower.startsWith("x-amz-checksum") || lower === "x-amz-sdk-checksum-algorithm") {
-              delete request.query[key];
-            }
-          }
-        }
-
-        return next(args);
-      },
-      {
-        step: "finalizeRequest",
-        priority: "low",
-        name: "removeChecksumsMiddleware",
-        tags: ["CHECKSUM", "R2_FIX"],
-      }
-    );
-
-    return ok(s3ClientInstance);
+    return ok(new S3Client(s3Config));
   } catch (error) {
     logger.error({ error }, "Error creating S3 client from environment variables");
     return err({

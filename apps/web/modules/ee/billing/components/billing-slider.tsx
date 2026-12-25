@@ -16,6 +16,8 @@ interface SliderProps {
 export const BillingSlider = React.forwardRef<React.ElementRef<typeof SliderPrimitive.Root>, SliderProps>(
   ({ className, value, max, freeTierLimit, metric, ...props }, ref) => {
     const { t } = useTranslation();
+    // Close to the limit both labels would overlap, so the current value moves to the left of its marker
+    const isNearLimit = Math.abs(freeTierLimit - value) / max < 0.2;
     return (
       <SliderPrimitive.Root
         ref={ref}
@@ -39,7 +41,10 @@ export const BillingSlider = React.forwardRef<React.ElementRef<typeof SliderPrim
 
         <div
           style={{ left: `calc(${Math.min(value / max, 0.93) * 100}% + 0.5rem)` }}
-          className="absolute mt-16 text-sm text-slate-700 dark:text-slate-200">
+          className={cn(
+            "absolute mt-16 text-sm text-slate-700 dark:text-slate-200",
+            isNearLimit && "-translate-x-[calc(100%+1rem)] text-right"
+          )}>
           <p className="text-xs">
             {t("environments.settings.billing.current")}:
             <br />

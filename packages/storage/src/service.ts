@@ -1,7 +1,5 @@
 import {
   DeleteObjectCommand,
-  DeleteObjectsCommand,
-  type DeleteObjectsCommandOutput,
   GetObjectCommand,
   HeadObjectCommand,
   PutObjectCommand,
@@ -13,18 +11,23 @@ import { type Result, type StorageError, StorageErrorCode, err, ok } from "../ty
 import { createS3Client } from "./client";
 import { S3_BUCKET_NAME } from "./constants";
 
+const DELETE_CONCURRENCY = 25;
+
 /**
- * Get a signed URL for uploading a file to S3
+ * Get a signed URL for uploading one file to S3 with a PUT request.
+ * The exact size is part of the signature, so the storage rejects a body of any other size.
+ * (Cloudflare R2 does not support presigned POST, which could check a size range.)
  * @param fileName - The name of the file to upload
  * @param filePath - The path to the file in S3
- * @param maxSize - The maximum size of the file to upload or undefined if no limit is desired
+ * @param fileSize - The size of the file in bytes
+ * @param maxSize - The maximum size of the file in bytes
  * @returns A Result containing the signed URL and presigned fields or an error: StorageError
  */
 export const getSignedUploadUrl = async (
   fileName: string,
-  contentType: string,
   filePath: string,
-  _maxSize: number = 1024 * 1024 * 10 // 10MB
+  fileSize: number,
+  maxSize: number = 1024 * 1024 * 10 // 10MB
 ): Promise<
   Result<
     {
@@ -35,9 +38,15 @@ export const getSignedUploadUrl = async (
   >
 > => {
   try {
+    if (!Number.isInteger(fileSize) || fileSize < 1) {
+      return err({ code: StorageErrorCode.InvalidInput });
+    }
+
+    if (fileSize > maxSize) {
+      return err({ code: StorageErrorCode.FileTooLargeError });
+    }
+
     const s3Client = createS3Client();
-    // Ensure TypeScript does not flag `contentType` as unused.
-    void contentType;
 
     if (!s3Client) {
       logger.error("Failed to get signed upload URL: S3 client is not set");
@@ -53,17 +62,17 @@ export const getSignedUploadUrl = async (
       });
     }
 
-    // Only sign 'host'. Do NOT sign 'content-type' — browsers often append
-    // charset suffixes (e.g. 'image/png; charset=utf-8') which breaks the signature.
-    // The bucket stays private; security is enforced by the HMAC on the URL itself.
+    // Do NOT sign 'content-type': browsers can append a charset to it, which breaks the signature.
+    // The type of a file is set from its extension when it is downloaded instead.
     const command = new PutObjectCommand({
       Bucket: S3_BUCKET_NAME,
       Key: `${filePath}/${fileName}`,
+      ContentLength: fileSize,
     });
 
     const signedUrl = await getSignedUrl(s3Client, command, {
       expiresIn: 2 * 60,
-      signableHeaders: new Set(["host"]),
+      signableHeaders: new Set(["host", "content-length"]),
     });
 
     return ok({
@@ -82,9 +91,13 @@ export const getSignedUploadUrl = async (
 /**
  * Get a signed URL for a file in S3
  * @param fileKey - The key of the file in S3
+ * @param contentType - The content type to serve the file with, instead of the one set by the uploader
  * @returns A Result containing the signed URL or an error: StorageError
  */
-export const getSignedDownloadUrl = async (fileKey: string): Promise<Result<string, StorageError>> => {
+export const getSignedDownloadUrl = async (
+  fileKey: string,
+  contentType?: string
+): Promise<Result<string, StorageError>> => {
   try {
     const s3Client = createS3Client();
 
@@ -125,6 +138,7 @@ export const getSignedDownloadUrl = async (fileKey: string): Promise<Result<stri
     const getObjectCommand = new GetObjectCommand({
       Bucket: S3_BUCKET_NAME,
       Key: fileKey,
+      ...(contentType && { ResponseContentType: contentType }),
     });
 
     return ok(await getSignedUrl(s3Client, getObjectCommand, { expiresIn: 60 * 30 }));
@@ -203,8 +217,6 @@ export const deleteFilesByPrefix = async (prefix: string): Promise<Result<void, 
       });
     }
 
-    const keys: { Key: string }[] = [];
-
     const paginator = paginateListObjectsV2(
       { client: s3Client },
       {
@@ -213,60 +225,32 @@ export const deleteFilesByPrefix = async (prefix: string): Promise<Result<void, 
       }
     );
 
+    const keys: string[] = [];
     for await (const page of paginator) {
-      const pageKeys = page.Contents?.flatMap((obj) => (obj.Key ? [{ Key: obj.Key }] : [])) ?? [];
-      keys.push(...pageKeys);
+      keys.push(...(page.Contents?.flatMap((obj) => (obj.Key ? [obj.Key] : [])) ?? []));
     }
 
-    if (keys.length === 0) {
-      return ok(undefined);
-    }
+    // One request per file: the bulk DeleteObjects call always sends a checksum header
+    // that S3-compatible storages such as Cloudflare R2 may not support.
+    let failedCount = 0;
+    for (let i = 0; i < keys.length; i += DELETE_CONCURRENCY) {
+      const results = await Promise.allSettled(
+        keys
+          .slice(i, i + DELETE_CONCURRENCY)
+          .map((key) => s3Client.send(new DeleteObjectCommand({ Bucket: S3_BUCKET_NAME, Key: key })))
+      );
 
-    const deletionPromises: Promise<DeleteObjectsCommandOutput>[] = [];
-
-    for (let i = 0; i < keys.length; i += 1000) {
-      const batch = keys.slice(i, i + 1000);
-
-      const deleteObjectsCommand = new DeleteObjectsCommand({
-        Bucket: S3_BUCKET_NAME,
-        Delete: {
-          Objects: batch,
-        },
-      });
-
-      deletionPromises.push(s3Client.send(deleteObjectsCommand));
-    }
-
-    const results = await Promise.all(deletionPromises);
-
-    // Check for partial failures and log them
-    let totalErrors = 0;
-    let totalDeleted = 0;
-
-    for (const result of results) {
-      if (result.Deleted) {
-        totalDeleted += result.Deleted.length;
-        logger.debug({ count: result.Deleted.length }, "Successfully deleted objects in batch");
-      }
-
-      if (result.Errors && result.Errors.length > 0) {
-        totalErrors += result.Errors.length;
-        logger.error(
-          {
-            errors: result.Errors.map((e) => ({
-              key: e.Key,
-              code: e.Code,
-              message: e.Message,
-            })),
-          },
-          "Some objects failed to delete"
-        );
+      for (const result of results) {
+        if (result.status === "rejected") {
+          failedCount++;
+          logger.error({ error: result.reason as unknown }, "Failed to delete file");
+        }
       }
     }
 
-    // Log the issues
-    if (totalErrors > 0) {
-      logger.warn({ totalErrors, totalDeleted }, "Bulk delete completed with some failures");
+    if (failedCount > 0) {
+      logger.error({ failedCount, total: keys.length }, "Some files could not be deleted");
+      return err({ code: StorageErrorCode.Unknown });
     }
 
     return ok(undefined);

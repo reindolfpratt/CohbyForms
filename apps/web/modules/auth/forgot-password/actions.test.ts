@@ -4,6 +4,7 @@ import { getUserByEmail } from "@/modules/auth/lib/user";
 import { applyIPRateLimit } from "@/modules/core/rate-limit/helpers";
 import { rateLimitConfigs } from "@/modules/core/rate-limit/rate-limit-configs";
 import { sendForgotPasswordEmail } from "@/modules/email";
+import { assertEmailServerAvailable } from "@/modules/email/lib/assert-email-sent";
 import { forgotPasswordAction } from "./actions";
 
 // Mock dependencies
@@ -31,6 +32,10 @@ vi.mock("@/modules/email", () => ({
   sendForgotPasswordEmail: vi.fn(),
 }));
 
+vi.mock("@/modules/email/lib/assert-email-sent", () => ({
+  assertEmailServerAvailable: vi.fn(),
+}));
+
 vi.mock("@/lib/utils/action-client", () => ({
   actionClient: {
     schema: vi.fn().mockReturnThis(),
@@ -55,6 +60,16 @@ describe("forgotPasswordAction", () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
+  });
+
+  test("should stop before looking up the account when emails can't be sent", async () => {
+    vi.mocked(assertEmailServerAvailable).mockRejectedValueOnce(new Error("The email could not be sent"));
+
+    await expect(forgotPasswordAction({ parsedInput: validInput } as any)).rejects.toThrow(
+      "The email could not be sent"
+    );
+    expect(getUserByEmail).not.toHaveBeenCalled();
+    expect(sendForgotPasswordEmail).not.toHaveBeenCalled();
   });
 
   describe("Rate Limiting", () => {

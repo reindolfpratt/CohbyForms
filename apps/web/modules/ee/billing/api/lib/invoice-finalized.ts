@@ -1,68 +1,37 @@
 import Stripe from "stripe";
 import { logger } from "@formbricks/logger";
-import { ResourceNotFoundError } from "@formbricks/types/errors";
-import { STRIPE_API_VERSION } from "@/lib/constants";
-import { env } from "@/lib/env";
-import { getOrganization, updateOrganization } from "@/lib/organization/service";
+import { getStripeClient } from "./stripe-client";
+import { syncOrganizationWithSubscription } from "./sync-subscription";
 
+/** Newer Stripe API versions moved the subscription, and the webhook's version is chosen in Stripe */
+type TInvoice = Stripe.Invoice & {
+  parent?: { subscription_details?: { subscription?: string | Stripe.Subscription | null } | null } | null;
+};
+
+/** Runs at the start of every billing period and moves the period start along */
 export const handleInvoiceFinalized = async (event: Stripe.Event) => {
-  const invoice = event.data.object as Stripe.Invoice;
+  const invoice = event.data.object as TInvoice;
+  const invoiceSubscription = invoice.subscription ?? invoice.parent?.subscription_details?.subscription;
 
-  const subscriptionId = invoice.subscription as string;
-  if (!subscriptionId) {
+  if (!invoiceSubscription) {
     logger.warn({ invoiceId: invoice.id }, "Invoice finalized without subscription ID");
-    return { status: 400, message: "No subscription ID found in invoice" };
+    return;
   }
 
-  try {
-    const stripe = new Stripe(env.STRIPE_SECRET_KEY!, {
-      apiVersion: STRIPE_API_VERSION,
-    });
+  const subscriptionId =
+    typeof invoiceSubscription === "string" ? invoiceSubscription : invoiceSubscription.id;
+  const subscription = await getStripeClient().subscriptions.retrieve(subscriptionId, {
+    expand: ["items.data.price"],
+  });
+  const organizationId = subscription.metadata?.organizationId;
 
-    const subscription = await stripe.subscriptions.retrieve(subscriptionId);
-    const organizationId = subscription.metadata?.organizationId;
-
-    if (!organizationId) {
-      logger.warn(
-        {
-          subscriptionId,
-          invoiceId: invoice.id,
-        },
-        "No organizationId found in subscription metadata"
-      );
-      return { status: 400, message: "No organizationId found in subscription" };
-    }
-
-    const organization = await getOrganization(organizationId);
-    if (!organization) {
-      throw new ResourceNotFoundError("Organization not found", organizationId);
-    }
-
-    const periodStartTimestamp = invoice.lines.data[0]?.period?.start;
-    const periodStart = periodStartTimestamp ? new Date(periodStartTimestamp * 1000) : new Date();
-
-    await updateOrganization(organizationId, {
-      billing: {
-        ...organization.billing,
-        periodStart,
-      },
-    });
-
-    logger.info(
-      {
-        organizationId,
-        periodStart,
-        invoiceId: invoice.id,
-      },
-      "Billing period updated successfully"
+  if (!organizationId) {
+    logger.warn(
+      { subscriptionId, invoiceId: invoice.id },
+      "No organizationId found in subscription metadata"
     );
-
-    return { status: 200, message: "Billing period updated successfully" };
-  } catch (error) {
-    logger.error(error, "Error updating billing period", {
-      invoiceId: invoice.id,
-      subscriptionId,
-    });
-    return { status: 500, message: "Error updating billing period" };
+    return;
   }
+
+  await syncOrganizationWithSubscription(organizationId, subscription);
 };

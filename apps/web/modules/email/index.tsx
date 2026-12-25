@@ -10,6 +10,7 @@ import {
   renderNewEmailVerification,
   renderPasswordResetNotifyEmail,
   renderResponseFinishedEmail,
+  renderResumeSurveyEmail,
   renderVerificationEmail,
 } from "@formbricks/email";
 import { TEmailTemplateLegalProps } from "@formbricks/email/src/types/email";
@@ -59,36 +60,55 @@ interface SendEmailDataProps {
   html: string;
 }
 
+const createSmtpTransport = () =>
+  createTransport({
+    host: SMTP_HOST,
+    port: SMTP_PORT,
+    secure: SMTP_SECURE_ENABLED, // true for 465, false for other ports
+    ...(SMTP_AUTHENTICATED
+      ? {
+          auth: {
+            type: "LOGIN",
+            user: SMTP_USER,
+            pass: SMTP_PASSWORD,
+          },
+        }
+      : {}),
+    tls: {
+      rejectUnauthorized: SMTP_REJECT_UNAUTHORIZED_TLS,
+    },
+    // The defaults are minutes long, so an unreachable server would look like a frozen page
+    connectionTimeout: 8_000,
+    greetingTimeout: 8_000,
+    socketTimeout: 20_000,
+    logger: DEBUG,
+    debug: DEBUG,
+  } as SMTPTransport.Options);
+
+/** Whether the email server is set up, can be reached and accepts our login */
+export const getIsEmailServerAvailable = async (): Promise<boolean> => {
+  if (!IS_SMTP_CONFIGURED) return false;
+
+  try {
+    await createSmtpTransport().verify();
+    return true;
+  } catch (error) {
+    logger.error(error, "The email server is not available");
+    return false;
+  }
+};
+
+/** Returns false when the email was not sent, see `assertEmailSent` to tell the user about it */
 export const sendEmail = async (emailData: SendEmailDataProps): Promise<boolean> => {
   if (!IS_SMTP_CONFIGURED) {
     logger.info("SMTP is not configured, skipping email sending");
     return false;
   }
   try {
-    const transporter = createTransport({
-      host: SMTP_HOST,
-      port: SMTP_PORT,
-      secure: SMTP_SECURE_ENABLED, // true for 465, false for other ports
-      ...(SMTP_AUTHENTICATED
-        ? {
-            auth: {
-              type: "LOGIN",
-              user: SMTP_USER,
-              pass: SMTP_PASSWORD,
-            },
-          }
-        : {}),
-      tls: {
-        rejectUnauthorized: SMTP_REJECT_UNAUTHORIZED_TLS,
-      },
-      logger: DEBUG,
-      debug: DEBUG,
-    } as SMTPTransport.Options);
-
     const emailDefaults = {
       from: `${MAIL_FROM_NAME ?? APP_NAME} <${MAIL_FROM ?? "noreply@cohbyforms.vercel.app"}>`,
     };
-    await transporter.sendMail({ ...emailDefaults, ...emailData });
+    await createSmtpTransport().sendMail({ ...emailDefaults, ...emailData });
 
     return true;
   } catch (error) {
@@ -332,6 +352,28 @@ export const sendLinkSurveyToVerifiedEmail = async (data: TLinkSurveyEmailData):
   return await sendEmail({
     to: data.email,
     subject: t("emails.verified_link_survey_email_subject"),
+    html,
+  });
+};
+
+export const sendResumeSurveyEmail = async ({
+  email,
+  surveyName,
+  resumeLink,
+  logoUrl,
+  locale,
+}: {
+  email: string;
+  surveyName: string;
+  resumeLink: string;
+  logoUrl?: string;
+  locale: TUserLocale;
+}): Promise<boolean> => {
+  const t = await getTranslate(locale);
+  const html = await renderResumeSurveyEmail({ surveyName, resumeLink, logoUrl, t, ...legalProps });
+  return await sendEmail({
+    to: email,
+    subject: t("emails.resume_survey_email_subject", { surveyName }),
     html,
   });
 };

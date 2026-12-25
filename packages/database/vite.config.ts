@@ -41,6 +41,7 @@ export default defineConfig(async (): Promise<UserConfig> => {
           index: resolve(__dirname, "src/index.ts"),
           "scripts/apply-migrations": resolve(__dirname, "src/scripts/apply-migrations.ts"),
           "scripts/create-saml-database": resolve(__dirname, "src/scripts/create-saml-database.ts"),
+          "scripts/deploy-migrations": resolve(__dirname, "src/scripts/deploy-migrations.ts"),
           "scripts/migration-runner": resolve(__dirname, "src/scripts/migration-runner.ts"),
           ...migrationEntries,
         },

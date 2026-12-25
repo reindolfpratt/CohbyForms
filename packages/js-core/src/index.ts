@@ -111,6 +111,12 @@ const cohbyforms = {
   setNonce,
 };
 
+// Websites that were set up before the rename, and the @formbricks/js package, use window.formbricks
+if (typeof window !== "undefined") {
+  const globalWindow = window as unknown as { formbricks?: typeof cohbyforms };
+  globalWindow.formbricks ??= cohbyforms;
+}
+
 type TCohbyforms = typeof cohbyforms;
 export type { TCohbyforms as TFormbricks, TCohbyforms };
 export default cohbyforms;

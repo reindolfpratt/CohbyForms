@@ -152,6 +152,12 @@ export const getErrorResponseFromStorageError = (
       return responses.notFoundResponse("file", details?.fileName ?? null, true);
     case StorageErrorCode.InvalidInput:
       return responses.badRequestResponse("Invalid input", details, true);
+    case StorageErrorCode.FileTooLargeError:
+      return responses.badRequestResponse(
+        "File is too large",
+        { fileSize: "The file is larger than the allowed size" },
+        true
+      );
     case StorageErrorCode.S3ClientError:
       return responses.internalServerErrorResponse("Internal server error", true);
     case StorageErrorCode.S3CredentialsError:

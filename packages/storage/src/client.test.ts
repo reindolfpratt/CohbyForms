@@ -11,6 +11,11 @@ vi.mock("@aws-sdk/client-s3", () => ({
 
 const mockS3Client = vi.mocked(S3Client);
 
+const checksumConfig = {
+  requestChecksumCalculation: "WHEN_REQUIRED",
+  responseChecksumValidation: "WHEN_REQUIRED",
+};
+
 describe("client.ts", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -37,6 +42,7 @@ describe("client.ts", () => {
       const client = createS3ClientFromEnv();
 
       expect(mockS3Client).toHaveBeenCalledWith({
+        ...checksumConfig,
         credentials: {
           accessKeyId: mockConstants.S3_ACCESS_KEY,
           secretAccessKey: mockConstants.S3_SECRET_KEY,
@@ -66,6 +72,7 @@ describe("client.ts", () => {
       const client = createS3ClientFromEnv();
 
       expect(mockS3Client).toHaveBeenCalledWith({
+        ...checksumConfig,
         credentials: {
           accessKeyId: mockConstants.S3_ACCESS_KEY,
           secretAccessKey: mockConstants.S3_SECRET_KEY,
@@ -94,6 +101,7 @@ describe("client.ts", () => {
       const result = createS3ClientFromEnv();
 
       expect(mockS3Client).toHaveBeenCalledWith({
+        ...checksumConfig,
         region: mockConstants.S3_REGION,
         endpoint: mockConstants.S3_ENDPOINT_URL,
         forcePathStyle: mockConstants.S3_FORCE_PATH_STYLE,
@@ -117,6 +125,7 @@ describe("client.ts", () => {
       const result = createS3ClientFromEnv();
 
       expect(mockS3Client).toHaveBeenCalledWith({
+        ...checksumConfig,
         region: mockConstants.S3_REGION,
         endpoint: mockConstants.S3_ENDPOINT_URL,
         forcePathStyle: mockConstants.S3_FORCE_PATH_STYLE,
@@ -141,6 +150,7 @@ describe("client.ts", () => {
       const result = createS3ClientFromEnv();
 
       expect(mockS3Client).toHaveBeenCalledWith({
+        ...checksumConfig,
         region: mockConstants.S3_REGION,
         endpoint: mockConstants.S3_ENDPOINT_URL,
         forcePathStyle: mockConstants.S3_FORCE_PATH_STYLE,
@@ -165,6 +175,7 @@ describe("client.ts", () => {
       const result = createS3ClientFromEnv();
 
       expect(mockS3Client).toHaveBeenCalledWith({
+        ...checksumConfig,
         region: mockConstants.S3_REGION,
         endpoint: mockConstants.S3_ENDPOINT_URL,
         forcePathStyle: mockConstants.S3_FORCE_PATH_STYLE,
@@ -189,6 +200,7 @@ describe("client.ts", () => {
       const result = createS3ClientFromEnv();
 
       expect(mockS3Client).toHaveBeenCalledWith({
+        ...checksumConfig,
         region: mockConstants.S3_REGION,
         endpoint: mockConstants.S3_ENDPOINT_URL,
         forcePathStyle: mockConstants.S3_FORCE_PATH_STYLE,
@@ -212,6 +224,7 @@ describe("client.ts", () => {
       const result = createS3ClientFromEnv();
 
       expect(mockS3Client).toHaveBeenCalledWith({
+        ...checksumConfig,
         credentials: {
           accessKeyId: mockConstants.S3_ACCESS_KEY,
           secretAccessKey: mockConstants.S3_SECRET_KEY,
@@ -242,6 +255,7 @@ describe("client.ts", () => {
       const result = createS3ClientFromEnv();
 
       expect(mockS3Client).toHaveBeenCalledWith({
+        ...checksumConfig,
         endpoint: undefined,
         forcePathStyle: false,
       });
@@ -281,6 +295,7 @@ describe("client.ts", () => {
       const result = createS3ClientFromEnv();
 
       expect(mockS3Client).toHaveBeenCalledWith({
+        ...checksumConfig,
         credentials: {
           accessKeyId: mockConstants.S3_ACCESS_KEY,
           secretAccessKey: mockConstants.S3_SECRET_KEY,
@@ -340,6 +355,7 @@ describe("client.ts", () => {
       const result = createS3Client();
 
       expect(mockS3Client).toHaveBeenCalledWith({
+        ...checksumConfig,
         credentials: {
           accessKeyId: mockConstants.S3_ACCESS_KEY,
           secretAccessKey: mockConstants.S3_SECRET_KEY,

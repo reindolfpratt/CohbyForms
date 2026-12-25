@@ -301,7 +301,13 @@ export const verifyInviteToken = (token: string): { inviteId: string; email: str
   }
 };
 
-export const createResumeToken = (responseId: string): string => {
+interface TResumeTokenPayload {
+  responseId: string;
+  /** Page the respondent was on when saving */
+  blockId?: string;
+}
+
+export const createResumeToken = ({ responseId, blockId }: TResumeTokenPayload): string => {
   if (!NEXTAUTH_SECRET) {
     throw new Error("NEXTAUTH_SECRET is not set");
   }
@@ -311,23 +317,25 @@ export const createResumeToken = (responseId: string): string => {
   }
 
   const encryptedResponseId = symmetricEncrypt(responseId, ENCRYPTION_KEY);
-  return jwt.sign({ responseId: encryptedResponseId }, NEXTAUTH_SECRET, {
+  return jwt.sign({ responseId: encryptedResponseId, blockId }, NEXTAUTH_SECRET, {
     expiresIn: "30d", // Token valid for 30 days
   });
 };
 
-export const verifyResumeToken = (token: string): string | null => {
+export const verifyResumeToken = (token: string): TResumeTokenPayload | null => {
   if (!NEXTAUTH_SECRET) return null;
   if (!ENCRYPTION_KEY) return null;
 
   try {
-    const payload = jwt.verify(token, NEXTAUTH_SECRET, { algorithms: ["HS256"] }) as JwtPayload & {
-      responseId: string;
-    };
+    const payload = jwt.verify(token, NEXTAUTH_SECRET, { algorithms: ["HS256"] }) as JwtPayload &
+      TResumeTokenPayload;
 
     if (!payload.responseId) return null;
 
-    return decryptWithFallback(payload.responseId, ENCRYPTION_KEY);
+    return {
+      responseId: decryptWithFallback(payload.responseId, ENCRYPTION_KEY),
+      blockId: payload.blockId,
+    };
   } catch (error) {
     logger.error(error, "Resume token verification failed");
     return null;

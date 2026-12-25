@@ -75,5 +75,24 @@
     "value_must_equal": "Värdet måste vara {value}",
     "value_must_not_contain": "Värdet får inte innehålla {value}",
     "value_must_not_equal": "Värdet får inte vara {value}"
+  },
+  "save_progress": {
+    "cancel": "Avbryt",
+    "close": "Stäng",
+    "copied": "Kopierat!",
+    "copy": "Kopiera",
+    "copy_link_to_resume": "Kopiera den här länken för att fortsätta senare:",
+    "email_address": "E-postadress",
+    "enter_email_to_resume": "Ange din e-postadress för att få en länk och fortsätta senare.",
+    "error_occurred": "Något gick fel. Försök igen.",
+    "link_sent": "Länken har skickats! Kolla din inkorg.",
+    "no_progress_to_save": "Det finns inget att spara än. Svara på minst en fråga.",
+    "not_available_in_preview": "Det går inte att spara i förhandsgranskningen.",
+    "progress_saved": "Dina svar har sparats!",
+    "save_and_continue": "Spara och fortsätt senare",
+    "save_and_continue_later": "Spara och fortsätt senare",
+    "send_link": "Skicka länk",
+    "sending": "Skickar...",
+    "too_many_attempts": "För många försök. Försök igen senare."
   }
 }

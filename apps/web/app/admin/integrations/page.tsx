@@ -1,4 +1,6 @@
 import { prisma } from "@formbricks/database";
+import { ADMIN_INTEGRATION_TYPES } from "@/app/admin/lib/integration-types";
+import { assertSuperAdmin } from "@/lib/user/super-admin";
 import { Badge } from "@/modules/ui/components/badge";
 // Client component wrapper for the switch to handle interactivity
 import { WrapperSwitch } from "./components/wrapper-switch";
@@ -6,6 +8,8 @@ import { WrapperSwitch } from "./components/wrapper-switch";
 export const dynamic = "force-dynamic";
 
 export default async function AdminIntegrationsPage() {
+  await assertSuperAdmin();
+
   // Get all defined settings
   const settings = await prisma.globalIntegrationSettings.findMany();
 
@@ -17,24 +21,6 @@ export default async function AdminIntegrationsPage() {
     },
     {} as Record<string, boolean>
   );
-
-  // List of all integration types we want to manage
-  // These keys must match the identifiers used in the user-facing page logic
-  const integrationTypes = [
-    "googleSheets",
-    "notion",
-    "airtable",
-    "slack",
-    "salesforce",
-    "hubspot",
-    "zoho",
-    "zapier",
-    "n8n",
-    "make",
-    "activepieces",
-    "webhooks",
-    "js", // Javascript SDK
-  ];
 
   return (
     <div className="space-y-6">
@@ -57,7 +43,7 @@ export default async function AdminIntegrationsPage() {
               </tr>
             </thead>
             <tbody className="divide-y">
-              {integrationTypes.map((type) => {
+              {ADMIN_INTEGRATION_TYPES.map((type) => {
                 const isEnabled = settingsMap[type] ?? false;
 
                 return (

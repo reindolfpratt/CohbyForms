@@ -75,5 +75,24 @@
     "value_must_equal": "Value must equal {value}",
     "value_must_not_contain": "Value must not contain {value}",
     "value_must_not_equal": "Value must not equal {value}"
+  },
+  "save_progress": {
+    "cancel": "Cancel",
+    "close": "Close",
+    "copied": "Copied!",
+    "copy": "Copy",
+    "copy_link_to_resume": "Copy this link to resume later:",
+    "email_address": "Email address",
+    "enter_email_to_resume": "Enter your email to receive a link to resume your form later.",
+    "error_occurred": "Something went wrong. Please try again.",
+    "link_sent": "Link sent! Check your inbox.",
+    "no_progress_to_save": "There is nothing to save yet. Please answer at least one question.",
+    "not_available_in_preview": "Saving is not available in the preview.",
+    "progress_saved": "Your progress has been saved!",
+    "save_and_continue": "Save & continue later",
+    "save_and_continue_later": "Save & continue later",
+    "send_link": "Send link",
+    "sending": "Sending...",
+    "too_many_attempts": "Too many attempts. Please try again later."
   }
 }

@@ -229,7 +229,12 @@ export const MultiLanguageCard: FC<MultiLanguageCardProps> = ({
               <UpgradePrompt
                 title={t("environments.surveys.edit.upgrade_notice_title")}
                 description={t("environments.surveys.edit.upgrade_notice_description")}
-                buttons={[]}
+                buttons={[
+                  {
+                    text: t("common.start_free_trial"),
+                    href: `/environments/${environmentId}/settings/billing`,
+                  },
+                ]}
               />
             ) : (
               <>

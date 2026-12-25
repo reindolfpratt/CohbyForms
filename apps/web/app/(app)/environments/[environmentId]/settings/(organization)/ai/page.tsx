@@ -1,10 +1,13 @@
 import { SparklesIcon } from "lucide-react";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { OrganizationSettingsNavbar } from "@/app/(app)/environments/[environmentId]/settings/(organization)/components/OrganizationSettingsNavbar";
+import { isPaidPlan } from "@/lib/billing/plans";
 import { IS_FORMBRICKS_CLOUD } from "@/lib/constants";
 import { getTranslate } from "@/lingodotdev/server";
-import { decryptAIConfig } from "@/modules/ai/lib/crypto";
+import { parseAIConfig } from "@/modules/ai/lib/crypto";
 import { getEnvironmentAuth } from "@/modules/environments/lib/utils";
+import { getOrganizationAIKeys } from "@/modules/survey/lib/organization";
 import { Button } from "@/modules/ui/components/button";
 import { PageContentWrapper } from "@/modules/ui/components/page-content-wrapper";
 import { PageHeader } from "@/modules/ui/components/page-header";
@@ -14,12 +17,19 @@ const Page = async (props: { params: Promise<{ environmentId: string }> }) => {
   const params = await props.params;
   const t = await getTranslate();
 
-  const { currentUserMembership, organization } = await getEnvironmentAuth(params.environmentId);
+  const { currentUserMembership, organization, isOwner, isManager } = await getEnvironmentAuth(
+    params.environmentId
+  );
 
-  // Decrypt aiConfig if it exists
-  const aiConfig = organization.aiConfig ? decryptAIConfig(organization.aiConfig as any) : { providers: [] };
+  if (!isOwner && !isManager) {
+    return notFound();
+  }
 
-  const isAIAllowed = (organization.billing as any)?.plan !== "free";
+  const isAIAllowed = isPaidPlan(organization.billing.plan);
+
+  // Only which keys are saved goes to the browser, never the keys themselves
+  const aiSettings = await getOrganizationAIKeys(organization.id);
+  const savedKeys = parseAIConfig(aiSettings?.aiConfig).providers.map((provider) => provider.id);
 
   return (
     <PageContentWrapper>
@@ -34,8 +44,8 @@ const Page = async (props: { params: Promise<{ environmentId: string }> }) => {
       {isAIAllowed ? (
         <AISettingsForm
           organizationId={organization.id}
-          initialIsAIEnabled={organization.isAIEnabled || false}
-          initialAIConfig={aiConfig}
+          initialIsAIEnabled={aiSettings?.isAIEnabled ?? false}
+          initialSavedKeys={savedKeys}
         />
       ) : (
         <div className="flex h-[50vh] flex-col items-center justify-center space-y-6 rounded-xl border border-slate-300 bg-white p-12 text-center shadow-sm">

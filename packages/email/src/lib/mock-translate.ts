@@ -5,6 +5,12 @@ type TranslationKey = string;
 type TranslationValue = string;
 
 const translations: Record<TranslationKey, TranslationValue> = {
+  "emails.resume_survey_email_button": "Continue",
+  "emails.resume_survey_email_heading": "Continue where you left off",
+  "emails.resume_survey_email_ignore": "If you did not request this, you can ignore this email.",
+  "emails.resume_survey_email_link_validity":
+    "The link is valid for 30 days. Anyone who has it can see and change your answers, so please keep it private.",
+  "emails.resume_survey_email_text": 'Your answers for "{surveyName}" have been saved.',
   "emails.accept": "Accept",
   "emails.click_or_drag_to_upload_files": "Click or drag to upload files.",
   "emails.email_customization_preview_email_heading": "Hey {userName}",

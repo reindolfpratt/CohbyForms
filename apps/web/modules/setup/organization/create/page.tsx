@@ -4,11 +4,11 @@ import { notFound } from "next/navigation";
 import { AuthenticationError } from "@formbricks/types/errors";
 import { IS_FORMBRICKS_CLOUD } from "@/lib/constants";
 import { gethasNoOrganizations } from "@/lib/instance/service";
+import { getCanCreateOrganizations } from "@/lib/organization/access";
 import { getOrganizationsByUserId } from "@/lib/organization/service";
 import { getUser } from "@/lib/user/service";
 import { getTranslate } from "@/lingodotdev/server";
 import { authOptions } from "@/modules/auth/lib/authOptions";
-import { getIsMultiOrgEnabled } from "@/modules/ee/license-check/lib/utils";
 import { RemovedFromOrganization } from "@/modules/setup/organization/create/components/removed-from-organization";
 import { ClientLogout } from "@/modules/ui/components/client-logout";
 import { CreateOrganization } from "./components/create-organization";
@@ -30,7 +30,7 @@ export const CreateOrganizationPage = async () => {
   }
 
   const hasNoOrganizations = await gethasNoOrganizations();
-  const isMultiOrgEnabled = await getIsMultiOrgEnabled();
+  const isMultiOrgEnabled = await getCanCreateOrganizations();
   const userOrganizations = await getOrganizationsByUserId(session.user.id);
 
   if (hasNoOrganizations || isMultiOrgEnabled) {

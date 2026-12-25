@@ -67,7 +67,7 @@ export const POST = withV1ApiWrapper({
       };
     }
 
-    const { fileName, fileType, surveyId } = parsedInputResult.data;
+    const { fileName, fileSize, surveyId } = parsedInputResult.data;
 
     const [survey, organization] = await Promise.all([
       getSurvey(surveyId),
@@ -104,7 +104,7 @@ export const POST = withV1ApiWrapper({
     const signedUrlResponse = await getSignedUrlForUpload(
       fileName,
       environmentId,
-      fileType,
+      fileSize,
       "private",
       maxFileUploadSize
     );

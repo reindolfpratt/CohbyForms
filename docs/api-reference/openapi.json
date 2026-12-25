@@ -5836,7 +5836,7 @@
     },
     "/api/v1/management/storage": {
       "post": {
-        "description": "API endpoint for uploading public files. Uploaded files are public and accessible by anyone. This endpoint requires authentication and enforces a hard limit of 5 MB for all uploads. It accepts a JSON body with fileName, fileType, environmentId, and optionally allowedFileExtensions to restrict file types. On success, it returns a signed URL for uploading the file to S3.",
+        "description": "API endpoint for uploading public files. Uploaded files are public and accessible by anyone. This endpoint requires authentication and enforces a hard limit of 5 MB for all uploads. It accepts a JSON body with fileName, fileType, fileSize, environmentId, and optionally allowedFileExtensions to restrict file types. On success, it returns a signed URL. Upload the file to it with a PUT request; the file must have exactly the given fileSize.",
         "parameters": [
           {
             "example": "{{apiKey}}",
@@ -5855,6 +5855,7 @@
                 "allowedFileExtensions": ["png", "jpg", "jpeg"],
                 "environmentId": "env123",
                 "fileName": "profile.png",
+                "fileSize": 34567,
                 "fileType": "image/png"
               },
               "schema": {
@@ -5902,12 +5903,16 @@
                     "description": "The name of the file to be uploaded.",
                     "type": "string"
                   },
+                  "fileSize": {
+                    "description": "The size of the file in bytes. The upload is only accepted with exactly this size.",
+                    "type": "integer"
+                  },
                   "fileType": {
                     "description": "The MIME type of the file.",
                     "type": "string"
                   }
                 },
-                "required": ["fileName", "fileType", "environmentId"],
+                "required": ["fileName", "fileType", "fileSize", "environmentId"],
                 "type": "object"
               }
             }
@@ -5921,15 +5926,8 @@
                 "example": {
                   "data": {
                     "fileUrl": "http://localhost:3000/storage/cm1ubebtj000614kqe4hs3c67/public/profile--fid--abc123.png",
-                    "presignedFields": {
-                      "Policy": "base64EncodedPolicy",
-                      "X-Amz-Algorithm": "AWS4-HMAC-SHA256",
-                      "X-Amz-Credential": "your-credential",
-                      "X-Amz-Date": "20250312T000000Z",
-                      "X-Amz-Signature": "your-signature",
-                      "key": "uploads/public/profile--fid--abc123.png"
-                    },
-                    "signedUrl": "https://s3.example.com/your-bucket",
+                    "presignedFields": {},
+                    "signedUrl": "https://s3.example.com/your-bucket/profile--fid--abc123.png?X-Amz-Signature=your-signature",
                     "updatedFileName": "profile--fid--abc123.png"
                   }
                 },
@@ -5945,7 +5943,7 @@
                           "additionalProperties": {
                             "type": "string"
                           },
-                          "description": "Form fields to include in the multipart/form-data POST to S3.",
+                          "description": "Always empty. Send the file itself as the body of a PUT request to signedUrl.",
                           "type": "object"
                         },
                         "signedUrl": {

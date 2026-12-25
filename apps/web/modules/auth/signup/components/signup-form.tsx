@@ -48,7 +48,6 @@ interface SignupFormProps {
   samlTenant: string;
   samlProduct: string;
   turnstileSiteKey?: string;
-  isFormbricksCloud: boolean;
 }
 
 export const SignupForm = ({
@@ -70,7 +69,6 @@ export const SignupForm = ({
   samlTenant,
   samlProduct,
   turnstileSiteKey,
-  isFormbricksCloud,
 }: SignupFormProps) => {
   const [showLogin, setShowLogin] = useState(false);
   const searchParams = useSearchParams();
@@ -110,9 +108,7 @@ export const SignupForm = ({
         password: data.password,
         userLocale,
         inviteToken: inviteToken ?? "",
-        emailVerificationDisabled,
         turnstileToken,
-        isFormbricksCloud,
       });
 
       const emailTokenActionResponse = await createEmailTokenAction({ email: data.email });
@@ -172,7 +168,7 @@ export const SignupForm = ({
                               name="name"
                               autoFocus
                               onChange={(e) => field.onChange(e.target.value)}
-                              placeholder="Organization name"
+                              placeholder={t("common.full_name")}
                               className="h-11 rounded-xl border-black/[0.1] bg-[#f3f5fa]/70 focus:bg-white"
                             />
                             {error?.message && <FormError className="text-left">{error.message}</FormError>}

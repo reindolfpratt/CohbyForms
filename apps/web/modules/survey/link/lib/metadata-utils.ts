@@ -1,6 +1,5 @@
 import { Metadata } from "next";
 import { getTextContent } from "@formbricks/types/surveys/validation";
-import { IS_FORMBRICKS_CLOUD } from "@/lib/constants";
 import { getPublicDomain } from "@/lib/getPublicUrl";
 import { getLocalizedValue } from "@/lib/i18n/utils";
 import { COLOR_DEFAULTS } from "@/lib/styling/constants";
@@ -59,7 +58,7 @@ export const getBasicSurveyMetadata = async (
           getLocalizedValue(recallToHeadline(welcomeCard.headline, surveyData, false, langCode), langCode)
         ) || ""
       : undefined;
-  let title = titleFromMetadata || titleFromWelcome || surveyData.name;
+  const title = titleFromMetadata || titleFromWelcome || surveyData.name;
 
   // Set description - priority: custom link metadata > default
   const descriptionFromMetadata = metadata?.description
@@ -69,12 +68,6 @@ export const getBasicSurveyMetadata = async (
 
   // Get OG image from link metadata if available
   const ogImage = metadata?.ogImage;
-
-  if (!titleFromMetadata) {
-    if (IS_FORMBRICKS_CLOUD) {
-      title = `${title} | Formbricks`;
-    }
-  }
 
   return {
     title,

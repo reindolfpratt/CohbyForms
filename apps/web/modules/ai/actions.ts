@@ -1,26 +1,44 @@
 "use server";
 
-import { getServerSession } from "next-auth";
-import { AuthorizationError } from "@formbricks/types/errors";
-import { TTemplate } from "@formbricks/types/templates";
-import { authOptions } from "@/modules/auth/lib/authOptions";
-import { getOrganizationIdFromEnvironmentId } from "@/modules/survey/lib/organization";
+import { z } from "zod";
+import { ZId } from "@formbricks/types/common";
+import { authenticatedActionClient } from "@/lib/utils/action-client";
+import { checkAuthorizationUpdated } from "@/lib/utils/action-client/action-client-middleware";
+import { getOrganizationIdFromEnvironmentId, getProjectIdFromEnvironmentId } from "@/lib/utils/helper";
+import { getTranslate } from "@/lingodotdev/server";
+import { MAX_PROMPT_LENGTH } from "@/modules/ai/lib/constants";
+import { applyRateLimit } from "@/modules/core/rate-limit/helpers";
+import { rateLimitConfigs } from "@/modules/core/rate-limit/rate-limit-configs";
 import { generateSurveyFromPrompt } from "./lib/service";
 
-export const generateSurveyAction = async (
-  environmentId: string,
-  prompt: string,
-  providerId?: "openai" | "anthropic" | "google"
-): Promise<TTemplate> => {
-  const session = await getServerSession(authOptions);
-  if (!session) {
-    throw new AuthorizationError("You must be logged in to use this feature.");
-  }
+const ZGenerateSurveyAction = z.object({
+  environmentId: ZId,
+  prompt: z.string().trim().min(1).max(MAX_PROMPT_LENGTH),
+});
 
-  const organizationId = await getOrganizationIdFromEnvironmentId(environmentId);
-  if (!organizationId) {
-    throw new Error("Organization not found.");
-  }
+export const generateSurveyAction = authenticatedActionClient
+  .schema(ZGenerateSurveyAction)
+  .action(async ({ ctx, parsedInput }) => {
+    const organizationId = await getOrganizationIdFromEnvironmentId(parsedInput.environmentId);
 
-  return await generateSurveyFromPrompt(organizationId, prompt, providerId);
-};
+    // The same people who can create a survey here, because this spends the organization's AI credit
+    await checkAuthorizationUpdated({
+      userId: ctx.user.id,
+      organizationId,
+      access: [
+        {
+          type: "organization",
+          roles: ["owner", "manager"],
+        },
+        {
+          type: "projectTeam",
+          projectId: await getProjectIdFromEnvironmentId(parsedInput.environmentId),
+          minPermission: "readWrite",
+        },
+      ],
+    });
+
+    await applyRateLimit(rateLimitConfigs.actions.generateSurvey, organizationId);
+
+    return await generateSurveyFromPrompt(organizationId, parsedInput.prompt, await getTranslate());
+  });

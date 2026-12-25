@@ -38,6 +38,8 @@ vi.mock("@formbricks/database", () => ({
 vi.mock("@/lib/constants", () => ({
   IS_FORMBRICKS_CLOUD: true,
   IS_PRODUCTION: false,
+  BILLING_LIMITS: { FREE: {}, STARTUP: {}, ENTERPRISE: {} },
+  PROJECT_FEATURE_KEYS: { FREE: "free", STARTUP: "startup", ENTERPRISE: "enterprise" },
   ENCRYPTION_KEY: "test",
 }));
 

@@ -10,7 +10,7 @@ export const ZOrganizationWhiteLabel = z.object({
 
 export const ZOrganizationBilling = z.object({
   stripeCustomerId: z.string().nullable(),
-  plan: z.enum(["free", "startup", "scale", "enterprise"]).default("free"),
+  plan: z.enum(["free", "startup", "enterprise"]).default("free"),
   period: z.enum(["monthly", "yearly"]).default("monthly"),
   limits: z
     .object({
@@ -21,10 +21,10 @@ export const ZOrganizationBilling = z.object({
       }),
     })
     .default({
-      projects: 3,
+      projects: 1,
       monthly: {
-        responses: 1500,
-        miu: 2000,
+        responses: 700,
+        miu: 200,
       },
     }),
   periodStart: z.coerce.date().nullable(),
@@ -38,4 +38,5 @@ export const ZOrganization = z.object({
   whitelabel: ZOrganizationWhiteLabel,
   billing: ZOrganizationBilling as z.ZodType<Organization["billing"]>,
   isAIEnabled: z.boolean().default(false) as z.ZodType<Organization["isAIEnabled"]>,
-}) satisfies z.ZodType<Organization>;
+  // aiConfig holds the encrypted AI keys, so it is left out on purpose
+}) satisfies z.ZodType<Omit<Organization, "aiConfig">>;

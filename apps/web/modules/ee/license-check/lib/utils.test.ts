@@ -96,7 +96,7 @@ describe("License Utils", () => {
     test("should return true if license active and plan is not FREE (cloud)", async () => {
       vi.mocked(constants).IS_FORMBRICKS_CLOUD = true;
       vi.mocked(licenseModule.getEnterpriseLicense).mockResolvedValue(defaultLicense);
-      const result = await getRemoveBrandingPermission(constants.PROJECT_FEATURE_KEYS.CUSTOM);
+      const result = await getRemoveBrandingPermission(constants.PROJECT_FEATURE_KEYS.ENTERPRISE);
       expect(result).toBe(true);
     });
 
@@ -131,7 +131,7 @@ describe("License Utils", () => {
     test("should return true if license active and plan is not FREE (cloud)", async () => {
       vi.mocked(constants).IS_FORMBRICKS_CLOUD = true;
       vi.mocked(licenseModule.getEnterpriseLicense).mockResolvedValue(defaultLicense);
-      const result = await getWhiteLabelPermission(constants.PROJECT_FEATURE_KEYS.CUSTOM);
+      const result = await getWhiteLabelPermission(constants.PROJECT_FEATURE_KEYS.ENTERPRISE);
       expect(result).toBe(true);
     });
 
@@ -156,33 +156,33 @@ describe("License Utils", () => {
       expect(result).toBe(true);
     });
 
-    test("should return true if license active, accessControl enabled and plan is CUSTOM (cloud)", async () => {
+    test("should return true if license active, accessControl enabled and plan is ENTERPRISE (cloud)", async () => {
       vi.mocked(constants).IS_FORMBRICKS_CLOUD = true;
       vi.mocked(licenseModule.getEnterpriseLicense).mockResolvedValue({
         ...defaultLicense,
         features: { ...defaultFeatures, accessControl: true },
       });
-      const result = await getAccessControlPermission(constants.PROJECT_FEATURE_KEYS.CUSTOM);
+      const result = await getAccessControlPermission(constants.PROJECT_FEATURE_KEYS.ENTERPRISE);
       expect(result).toBe(true);
     });
 
-    test("should return false if license active, accessControl enabled but plan is not CUSTOM (cloud)", async () => {
+    test("should return false if license active, accessControl enabled but plan is FREE (cloud)", async () => {
       vi.mocked(constants).IS_FORMBRICKS_CLOUD = true;
       vi.mocked(licenseModule.getEnterpriseLicense).mockResolvedValue({
         ...defaultLicense,
         features: { ...defaultFeatures, accessControl: true },
       });
-      const result = await getAccessControlPermission(constants.PROJECT_FEATURE_KEYS.STARTUP);
+      const result = await getAccessControlPermission(constants.PROJECT_FEATURE_KEYS.FREE);
       expect(result).toBe(false);
     });
 
-    test("should return true if license active, accessControl enabled and plan is CUSTOM (cloud)", async () => {
+    test("should return true if license active, accessControl enabled and plan is ENTERPRISE (cloud)", async () => {
       vi.mocked(constants).IS_FORMBRICKS_CLOUD = true;
       vi.mocked(licenseModule.getEnterpriseLicense).mockResolvedValue({
         ...defaultLicense,
         features: { ...defaultFeatures, accessControl: true },
       });
-      const result = await getAccessControlPermission(constants.PROJECT_FEATURE_KEYS.CUSTOM);
+      const result = await getAccessControlPermission(constants.PROJECT_FEATURE_KEYS.ENTERPRISE);
       expect(result).toBe(true);
     });
 
@@ -213,7 +213,7 @@ describe("License Utils", () => {
     test("should return true if license active and plan is not FREE (cloud)", async () => {
       vi.mocked(constants).IS_FORMBRICKS_CLOUD = true;
       vi.mocked(licenseModule.getEnterpriseLicense).mockResolvedValue(defaultLicense);
-      const result = await getBiggerUploadFileSizePermission(constants.PROJECT_FEATURE_KEYS.CUSTOM);
+      const result = await getBiggerUploadFileSizePermission(constants.PROJECT_FEATURE_KEYS.ENTERPRISE);
       expect(result).toBe(true);
     });
 
@@ -245,33 +245,33 @@ describe("License Utils", () => {
       expect(result).toBe(true);
     });
 
-    test("should return true if license active, multiLanguageSurveys enabled and plan is CUSTOM (cloud)", async () => {
+    test("should return true if license active, multiLanguageSurveys enabled and plan is ENTERPRISE (cloud)", async () => {
       vi.mocked(constants).IS_FORMBRICKS_CLOUD = true;
       vi.mocked(licenseModule.getEnterpriseLicense).mockResolvedValue({
         ...defaultLicense,
         features: { ...defaultFeatures, multiLanguageSurveys: true },
       });
-      const result = await getMultiLanguagePermission(constants.PROJECT_FEATURE_KEYS.CUSTOM);
+      const result = await getMultiLanguagePermission(constants.PROJECT_FEATURE_KEYS.ENTERPRISE);
       expect(result).toBe(true);
     });
 
-    test("should return false if license active, multiLanguageSurveys enabled but plan is not CUSTOM (cloud)", async () => {
+    test("should return false if license active, multiLanguageSurveys enabled but plan is FREE (cloud)", async () => {
       vi.mocked(constants).IS_FORMBRICKS_CLOUD = true;
       vi.mocked(licenseModule.getEnterpriseLicense).mockResolvedValue({
         ...defaultLicense,
         features: { ...defaultFeatures, multiLanguageSurveys: true },
       });
-      const result = await getMultiLanguagePermission(constants.PROJECT_FEATURE_KEYS.STARTUP);
+      const result = await getMultiLanguagePermission(constants.PROJECT_FEATURE_KEYS.FREE);
       expect(result).toBe(false);
     });
 
-    test("should return true if license active, multiLanguageSurveys enabled and plan is CUSTOM (cloud)", async () => {
+    test("should return true if license active, multiLanguageSurveys enabled and plan is ENTERPRISE (cloud)", async () => {
       vi.mocked(constants).IS_FORMBRICKS_CLOUD = true;
       vi.mocked(licenseModule.getEnterpriseLicense).mockResolvedValue({
         ...defaultLicense,
         features: { ...defaultFeatures, multiLanguageSurveys: true },
       });
-      const result = await getMultiLanguagePermission(constants.PROJECT_FEATURE_KEYS.CUSTOM);
+      const result = await getMultiLanguagePermission(constants.PROJECT_FEATURE_KEYS.ENTERPRISE);
       expect(result).toBe(true);
     });
 
@@ -302,23 +302,23 @@ describe("License Utils", () => {
       expect(result).toBe(true);
     });
 
-    test("should return true if license active, quotas enabled and plan is CUSTOM (cloud)", async () => {
+    test("should return true if license active, quotas enabled and plan is ENTERPRISE (cloud)", async () => {
       vi.mocked(constants).IS_FORMBRICKS_CLOUD = true;
       vi.mocked(licenseModule.getEnterpriseLicense).mockResolvedValue({
         ...defaultLicense,
         features: { ...defaultFeatures, quotas: true },
       });
-      const result = await getIsQuotasEnabled(constants.PROJECT_FEATURE_KEYS.CUSTOM);
+      const result = await getIsQuotasEnabled(constants.PROJECT_FEATURE_KEYS.ENTERPRISE);
       expect(result).toBe(true);
     });
 
-    test("should return false if license active, quotas enabled but plan is not CUSTOM (cloud)", async () => {
+    test("should return false if license active, quotas enabled but plan is FREE (cloud)", async () => {
       vi.mocked(constants).IS_FORMBRICKS_CLOUD = true;
       vi.mocked(licenseModule.getEnterpriseLicense).mockResolvedValue({
         ...defaultLicense,
         features: { ...defaultFeatures, quotas: true },
       });
-      const result = await getIsQuotasEnabled(constants.PROJECT_FEATURE_KEYS.STARTUP);
+      const result = await getIsQuotasEnabled(constants.PROJECT_FEATURE_KEYS.FREE);
       expect(result).toBe(false);
     });
 
@@ -470,17 +470,17 @@ describe("License Utils", () => {
       vi.mocked(constants).IS_RECAPTCHA_CONFIGURED = true; // reset for other tests
     });
 
-    test("should return true if license active, feature enabled, and plan is CUSTOM (cloud)", async () => {
+    test("should return true if license active, feature enabled, and plan is ENTERPRISE (cloud)", async () => {
       vi.mocked(constants).IS_FORMBRICKS_CLOUD = true;
       vi.mocked(licenseModule.getEnterpriseLicense).mockResolvedValue({
         ...defaultLicense,
         features: { ...defaultFeatures, spamProtection: true },
       });
-      const result = await getIsSpamProtectionEnabled(constants.PROJECT_FEATURE_KEYS.CUSTOM);
+      const result = await getIsSpamProtectionEnabled(constants.PROJECT_FEATURE_KEYS.ENTERPRISE);
       expect(result).toBe(true);
     });
 
-    test("should return false if license active, feature enabled, but plan is not CUSTOM (cloud)", async () => {
+    test("should return false if license active, feature enabled, but plan is not ENTERPRISE (cloud)", async () => {
       vi.mocked(constants).IS_FORMBRICKS_CLOUD = true;
       vi.mocked(licenseModule.getEnterpriseLicense).mockResolvedValue({
         ...defaultLicense,

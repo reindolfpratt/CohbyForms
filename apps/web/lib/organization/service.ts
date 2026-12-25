@@ -27,7 +27,6 @@ export const select: Prisma.OrganizationSelect = {
   billing: true,
   whitelabel: true,
   isAIEnabled: true,
-  aiConfig: true,
 };
 
 export const getOrganizationsTag = (organizationId: string) => `organizations-${organizationId}`;
@@ -40,47 +39,18 @@ export const getOrganizationsByUserId = reactCache(
     validateInputs([userId, ZString], [page, ZOptionalNumber]);
 
     try {
-      let organizations;
-      try {
-        // Try with all fields including AI
-        organizations = await prisma.organization.findMany({
-          where: {
-            memberships: {
-              some: {
-                userId,
-              },
+      const organizations = await prisma.organization.findMany({
+        where: {
+          memberships: {
+            some: {
+              userId,
             },
           },
-          select,
-          take: page ? ITEMS_PER_PAGE : undefined,
-          skip: page ? ITEMS_PER_PAGE * (page - 1) : undefined,
-        });
-      } catch (innerError) {
-        // Fallback: Try without AI fields
-        const selectWithoutAI: any = { ...select };
-        delete selectWithoutAI.isAIEnabled;
-        delete selectWithoutAI.aiConfig;
-
-        logger.warn("Primary organization fetch failed, attempting fallback without AI fields");
-        const rawOrgs = await prisma.organization.findMany({
-          where: {
-            memberships: {
-              some: {
-                userId,
-              },
-            },
-          },
-          select: selectWithoutAI,
-          take: page ? ITEMS_PER_PAGE : undefined,
-          skip: page ? ITEMS_PER_PAGE * (page - 1) : undefined,
-        });
-
-        organizations = rawOrgs.map((org) => ({
-          ...org,
-          isAIEnabled: false,
-          aiConfig: {},
-        }));
-      }
+        },
+        select,
+        take: page ? ITEMS_PER_PAGE : undefined,
+        skip: page ? ITEMS_PER_PAGE * (page - 1) : undefined,
+      });
 
       if (!organizations) {
         throw new ResourceNotFoundError("Organizations by UserId", userId);

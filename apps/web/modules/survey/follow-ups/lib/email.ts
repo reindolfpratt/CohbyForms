@@ -111,10 +111,15 @@ export const sendFollowUpEmail = async ({
     imprintAddress: IMPRINT_ADDRESS || undefined,
   });
 
-  await sendEmail({
+  const isSent = await sendEmail({
     to,
     replyTo: replyTo.join(", "),
     subject,
     html: emailHtmlBody,
   });
+
+  // Shows up as an error in the result of this follow-up
+  if (!isSent) {
+    throw new Error("The follow-up email could not be sent");
+  }
 };

@@ -168,10 +168,36 @@ export const getResponseBySingleUseId = reactCache((surveyId: string, singleUseI
         // Include additional fields that might be useful
         createdAt: true,
         data: true,
+        ttc: true,
       },
     });
 
     return response;
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError) {
+      throw new DatabaseError(error.message);
+    }
+    throw error;
+  }
+});
+
+/**
+ * Response a resume link points to, limited to the survey the link was opened for
+ * NO CACHING - responses change frequently during survey taking
+ */
+export const getResponseToResume = reactCache(async (surveyId: string, responseId: string) => {
+  try {
+    return await prisma.response.findFirst({
+      where: { id: responseId, surveyId },
+      select: {
+        id: true,
+        finished: true,
+        data: true,
+        ttc: true,
+        singleUseId: true,
+        contactId: true,
+      },
+    });
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
       throw new DatabaseError(error.message);

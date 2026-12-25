@@ -1,8 +1,9 @@
 "use client";
 
-import { Project, Response } from "@prisma/client";
+import { Project } from "@prisma/client";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { TSavedSurveyProgress } from "@formbricks/types/formbricks-surveys";
 import { TProjectStyling } from "@formbricks/types/project";
 import { TSurvey, TSurveyStyling } from "@formbricks/types/surveys/types";
 import { cn } from "@/lib/cn";
@@ -15,7 +16,8 @@ interface PinScreenProps {
   surveyId: string;
   project: Pick<Project, "styling" | "logo" | "linkSurveyBranding" | "customHeadScripts">;
   singleUseId?: string;
-  singleUseResponse?: Pick<Response, "id" | "finished" | "data">;
+  existingResponseId?: string;
+  savedProgress?: TSavedSurveyProgress;
   publicDomain: string;
   IMPRINT_URL?: string;
   PRIVACY_URL?: string;
@@ -37,7 +39,8 @@ export const PinScreen = (props: PinScreenProps) => {
     project,
     publicDomain,
     singleUseId,
-    singleUseResponse,
+    existingResponseId,
+    savedProgress,
     IMPRINT_URL,
     PRIVACY_URL,
     IS_FORMBRICKS_CLOUD,
@@ -126,7 +129,8 @@ export const PinScreen = (props: PinScreenProps) => {
       languageCode={languageCode}
       isEmbed={isEmbed}
       singleUseId={singleUseId}
-      singleUseResponseId={singleUseResponse?.id}
+      existingResponseId={existingResponseId}
+      savedProgress={savedProgress}
       contactId={contactId}
       recaptchaSiteKey={recaptchaSiteKey}
       isSpamProtectionEnabled={isSpamProtectionEnabled}

@@ -43,7 +43,7 @@ export const POST = withV1ApiWrapper({
       };
     }
 
-    const { fileName, fileType, environmentId } = parsedInputResult.data;
+    const { fileName, fileSize, environmentId } = parsedInputResult.data;
 
     const authResponse = await checkAuth(authentication, environmentId);
     if (authResponse) {
@@ -58,7 +58,7 @@ export const POST = withV1ApiWrapper({
     const signedUrlResponse = await getSignedUrlForUpload(
       fileName,
       environmentId,
-      fileType,
+      fileSize,
       "public",
       maxFileUploadSize
     );

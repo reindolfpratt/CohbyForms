@@ -4,21 +4,23 @@ import { z } from "zod";
 import { InvalidInputError, UnknownError } from "@formbricks/types/errors";
 import { ZUser, ZUserEmail, ZUserLocale, ZUserName, ZUserPassword } from "@formbricks/types/user";
 import { hashPassword } from "@/lib/auth";
-import { IS_TURNSTILE_CONFIGURED, TURNSTILE_SECRET_KEY } from "@/lib/constants";
+import { EMAIL_VERIFICATION_DISABLED, IS_TURNSTILE_CONFIGURED, TURNSTILE_SECRET_KEY } from "@/lib/constants";
 import { verifyInviteToken } from "@/lib/jwt";
 import { createMembership } from "@/lib/membership/service";
+import { getCanCreateOrganizations } from "@/lib/organization/access";
 import { createOrganization } from "@/lib/organization/service";
 import { actionClient } from "@/lib/utils/action-client";
 import { ActionClientCtx } from "@/lib/utils/action-client/types/context";
 import { createUser, updateUser } from "@/modules/auth/lib/user";
+import { assertSignupAllowed } from "@/modules/auth/signup/lib/access";
 import { deleteInvite, getInvite } from "@/modules/auth/signup/lib/invite";
 import { createTeamMembership } from "@/modules/auth/signup/lib/team";
 import { verifyTurnstileToken } from "@/modules/auth/signup/lib/utils";
 import { applyIPRateLimit } from "@/modules/core/rate-limit/helpers";
 import { rateLimitConfigs } from "@/modules/core/rate-limit/rate-limit-configs";
 import { withAuditLogging } from "@/modules/ee/audit-logs/lib/handler";
-import { getIsMultiOrgEnabled } from "@/modules/ee/license-check/lib/utils";
 import { sendInviteAcceptedEmail, sendVerificationEmail } from "@/modules/email";
+import { assertEmailServerAvailable } from "@/modules/email/lib/assert-email-sent";
 
 const ZCreatedUser = ZUser.pick({
   name: true,
@@ -36,7 +38,6 @@ const ZCreateUserAction = z.object({
   password: ZUserPassword,
   inviteToken: z.string().optional(),
   userLocale: ZUserLocale.optional(),
-  emailVerificationDisabled: z.boolean().optional(),
   turnstileToken: z
     .string()
     .optional()
@@ -44,7 +45,6 @@ const ZCreateUserAction = z.object({
       (token) => !IS_TURNSTILE_CONFIGURED || (IS_TURNSTILE_CONFIGURED && token),
       "CAPTCHA verification required"
     ),
-  isFormbricksCloud: z.boolean(),
 });
 
 async function verifyTurnstileIfConfigured(turnstileToken: string | undefined): Promise<void> {
@@ -134,8 +134,7 @@ async function handleInviteAcceptance(
 }
 
 async function handleOrganizationCreation(ctx: ActionClientCtx, user: TCreatedUser): Promise<void> {
-  const isMultiOrgEnabled = await getIsMultiOrgEnabled();
-  if (!isMultiOrgEnabled) return;
+  if (!(await getCanCreateOrganizations())) return;
 
   const organization = await createOrganization({ name: `${user.name}'s Organization` });
   ctx.auditLoggingCtx.organizationId = organization.id;
@@ -160,8 +159,7 @@ async function handleOrganizationCreation(ctx: ActionClientCtx, user: TCreatedUs
 async function handlePostUserCreation(
   ctx: ActionClientCtx,
   user: TCreatedUser,
-  inviteToken: string | undefined,
-  emailVerificationDisabled: boolean | undefined
+  inviteToken: string | undefined
 ): Promise<void> {
   if (inviteToken) {
     await handleInviteAcceptance(ctx, inviteToken, user);
@@ -169,8 +167,8 @@ async function handlePostUserCreation(
     await handleOrganizationCreation(ctx, user);
   }
 
-  if (emailVerificationDisabled) {
-    // If email verification is disabled, mark the email as verified immediately
+  // Decided by the server configuration only, never by what the browser sends
+  if (EMAIL_VERIFICATION_DISABLED) {
     await updateUser(user.id, { emailVerified: new Date() });
   } else {
     await sendVerificationEmail({ id: user.id, email: user.email, locale: user.locale });
@@ -184,6 +182,10 @@ export const createUserAction = actionClient.schema(ZCreateUserAction).action(
     async ({ ctx, parsedInput }: { ctx: ActionClientCtx; parsedInput: Record<string, any> }) => {
       await applyIPRateLimit(rateLimitConfigs.auth.signup);
       await verifyTurnstileIfConfigured(parsedInput.turnstileToken);
+      await assertSignupAllowed(parsedInput.inviteToken);
+
+      // Without the verification email nobody could log in to the new account
+      if (!EMAIL_VERIFICATION_DISABLED) await assertEmailServerAvailable();
 
       const hashedPassword = await hashPassword(parsedInput.password);
       const { user, userAlreadyExisted } = await createUserSafely(
@@ -194,12 +196,7 @@ export const createUserAction = actionClient.schema(ZCreateUserAction).action(
       );
 
       if (!userAlreadyExisted && user) {
-        await handlePostUserCreation(
-          ctx,
-          user,
-          parsedInput.inviteToken,
-          parsedInput.emailVerificationDisabled
-        );
+        await handlePostUserCreation(ctx, user, parsedInput.inviteToken);
       }
 
       if (user) {

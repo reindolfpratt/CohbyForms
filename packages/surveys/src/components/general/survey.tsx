@@ -9,9 +9,8 @@ import type {
   TResponseVariables,
 } from "@formbricks/types/responses";
 import { TUploadFileConfig } from "@formbricks/types/storage";
-import { TSurveyBlock, TSurveyBlockLogic } from "@formbricks/types/surveys/blocks";
+import { TSurveyBlock } from "@formbricks/types/surveys/blocks";
 import { TSurveyElement } from "@formbricks/types/surveys/elements";
-import { SaveProgressModal } from "@/components/general/SaveProgressModal";
 import { BlockConditional } from "@/components/general/block-conditional";
 import { EndingCard } from "@/components/general/ending-card";
 import { ErrorComponent } from "@/components/general/error-component";
@@ -20,12 +19,19 @@ import { LanguageSwitch } from "@/components/general/language-switch";
 import { ProgressBar } from "@/components/general/progress-bar";
 import { RecaptchaBranding } from "@/components/general/recaptcha-branding";
 import { ResponseErrorComponent } from "@/components/general/response-error-component";
+import { SaveProgressModal, type TPrepareSaveResult } from "@/components/general/save-progress-modal";
 import { SurveyCloseButton } from "@/components/general/survey-close-button";
 import { WelcomeCard } from "@/components/general/welcome-card";
 import { AutoCloseWrapper } from "@/components/wrappers/auto-close-wrapper";
 import { StackedCardsContainer } from "@/components/wrappers/stacked-cards-container";
 import { ApiClient } from "@/lib/api-client";
-import { evaluateLogic, performActions } from "@/lib/logic";
+import {
+  getFirstBlock,
+  getInitialVariables,
+  getNextBlock,
+  getResumePosition,
+  isBlockVisible,
+} from "@/lib/navigation";
 import { parseRecallInformation } from "@/lib/recall";
 import { ResponseQueue } from "@/lib/response-queue";
 import { SurveyState } from "@/lib/survey-state";
@@ -72,6 +78,8 @@ export function Survey({
   action,
   singleUseId,
   singleUseResponseId,
+  savedProgress,
+  isSaveProgressEnabled = false,
   isWebEnvironment = true,
   getRecaptchaToken,
   isSpamProtectionEnabled,
@@ -101,10 +109,31 @@ export function Survey({
 
   const [hasInteracted, setHasInteracted] = useState(false);
   const [isSaveModalOpen, setIsSaveModalOpen] = useState(false);
-  const [currentResponseId, setCurrentResponseId] = useState<string | null>(null);
+
+  // Where to begin: at a requested question, where the respondent left off earlier, or at the start
+  const [initialPosition] = useState(() => {
+    const data: TResponseData = { ...savedProgress?.data, ...hiddenFieldsRecord };
+    const variables = getInitialVariables(survey);
+    const start = { data, history: [], variableStack: [], requiredBy: {} };
+
+    if (startAtQuestionId) {
+      const startBlock = findBlockByElementId(survey.blocks, startAtQuestionId);
+      if (startBlock && isBlockVisible(startBlock)) return { ...start, blockId: startBlock.id, variables };
+    } else if (savedProgress) {
+      return {
+        data,
+        ...getResumePosition(survey, data, savedProgress.ttc, languageCode, savedProgress.blockId),
+      };
+    } else if (survey.welcomeCard.enabled) {
+      return { ...start, blockId: "start", variables };
+    }
+
+    const first = getFirstBlock(survey, data, variables, languageCode);
+    return { ...start, blockId: first.nextBlockId, variables: first.variables };
+  });
 
   const [localSurvey, setlocalSurvey] = useState<TJsEnvironmentStateSurvey>(survey);
-  const [currentVariables, setCurrentVariables] = useState<TResponseVariables>({});
+  const [currentVariables, setCurrentVariables] = useState<TResponseVariables>(initialPosition.variables);
 
   const responseQueue = useMemo(() => {
     if (appUrl && environmentId && surveyState) {
@@ -135,13 +164,6 @@ export function Survey({
               setBlockId(quotaInfo.endingCardId);
             }
           },
-          setSurveyState: (state) => {
-            // Update the currentResponseId when surveyState changes
-            console.log("[SaveProgress Debug] setSurveyState called with responseId:", state.responseId);
-            if (state.responseId) {
-              setCurrentResponseId(state.responseId);
-            }
-          },
         },
         surveyState
       );
@@ -161,36 +183,48 @@ export function Survey({
   }, [survey.blocks]);
 
   // state to keep track of the questions that were made required by each specific question's logic
-  const questionRequiredByMap = useRef<Record<string, string[]>>({});
+  const questionRequiredByMap = useRef<Record<string, string[]>>(initialPosition.requiredBy);
 
   // Update localSurvey when the survey prop changes (it changes in case of survey editor)
   useEffect(() => {
     setlocalSurvey(survey);
+
+    const requiredIds = Object.values(questionRequiredByMap.current).flat();
+    if (requiredIds.length > 0) makeQuestionsRequired(requiredIds);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- makeQuestionsRequired only uses a state setter
   }, [survey]);
 
+  // The initial variables are part of the initial position, so only later changes have to be picked up here
+  const appliedVariables = useRef(survey.variables);
   useEffect(() => {
-    setCurrentVariables(
-      survey.variables.reduce<TResponseVariables>((acc, variable) => {
-        acc[variable.id] = variable.value;
-        return acc;
-      }, {})
-    );
+    if (appliedVariables.current === survey.variables) return;
+    appliedVariables.current = survey.variables;
+    setCurrentVariables(getInitialVariables(survey));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only the variables matter
   }, [survey.variables]);
 
   const autoFocusEnabled = autoFocus ?? window.self === window.top;
 
   // Block-based navigation: track current block ID instead of question ID
-  const [blockId, setBlockId] = useState(() => {
-    if (startAtQuestionId) {
-      // If starting at a specific question, find its parent block
-      const startBlock = findBlockByElementId(localSurvey.blocks, startAtQuestionId);
-      return startBlock?.id || localSurvey.blocks[0]?.id;
-    } else if (localSurvey.welcomeCard.enabled) {
-      return "start";
+  const [blockId, setBlockId] = useState(initialPosition.blockId);
+
+  // Moves to a block from the outside (survey editor, restart), stepping over blocks without visible elements
+  const goToBlock = (targetBlockId: string) => {
+    const target = localSurvey.blocks.find((b) => b.id === targetBlockId);
+    if (!target || isBlockVisible(target)) {
+      setBlockId(targetBlockId);
+      return;
     }
 
-    return localSurvey.blocks[0]?.id;
-  });
+    const { nextBlockId } = getNextBlock(
+      localSurvey,
+      target,
+      responseData,
+      currentVariables,
+      selectedLanguage
+    );
+    setBlockId(nextBlockId ?? targetBlockId);
+  };
 
   const [errorType, setErrorType] = useState<TResponseErrorCodesEnum | undefined>(undefined);
   const [showError, setShowError] = useState(false);
@@ -201,11 +235,13 @@ export function Survey({
   const [isSurveyFinished, setIsSurveyFinished] = useState(false);
   const [selectedLanguage, setSelectedLanguage] = useState(languageCode);
   const [loadingElement, setLoadingElement] = useState(false);
-  const [history, setHistory] = useState<string[]>([]);
-  const [responseData, setResponseData] = useState<TResponseData>(hiddenFieldsRecord ?? {});
-  const [_variableStack, setVariableStack] = useState<VariableStackEntry[]>([]);
+  const [history, setHistory] = useState<string[]>(initialPosition.history);
+  const [responseData, setResponseData] = useState<TResponseData>(initialPosition.data);
+  const [_variableStack, setVariableStack] = useState<VariableStackEntry[]>(initialPosition.variableStack);
 
-  const [ttc, setTtc] = useState<TResponseTtc>({});
+  const [ttc, setTtc] = useState<TResponseTtc>(savedProgress?.ttc ?? {});
+  // Prefilled answers are applied once per block, otherwise going back would undo the respondent's changes
+  const prefilledBlockIds = useRef(new Set<string>());
   const cardArrangement = useMemo(() => {
     if (localSurvey.type === "link") {
       return styling.cardArrangement?.linkSurveys ?? "straight";
@@ -323,10 +359,14 @@ export function Survey({
     }
   }, [getSetIsError]);
 
+  // The callers keep calling the function they got first, so it has to reach the latest state through a ref
+  const goToBlockRef = useRef(goToBlock);
+  goToBlockRef.current = goToBlock;
+
   useEffect(() => {
     if (getSetBlockId) {
       getSetBlockId((value: string) => {
-        setBlockId(value);
+        goToBlockRef.current(value);
       });
     }
   }, [getSetBlockId]);
@@ -334,6 +374,7 @@ export function Survey({
   useEffect(() => {
     if (getSetResponseData) {
       getSetResponseData((value: TResponseData) => {
+        prefilledBlockIds.current.clear();
         setResponseData(value);
       });
     }
@@ -430,10 +471,13 @@ export function Survey({
   const evaluateLogicAndGetNextBlockId = (
     data: TResponseData
   ): { nextBlockId: string | undefined; calculatedVariables: TResponseVariables } => {
-    const firstEndingId = survey.endings.length > 0 ? survey.endings[0].id : undefined;
-
-    if (blockId === "start")
-      return { nextBlockId: localSurvey.blocks[0]?.id || firstEndingId, calculatedVariables: {} };
+    if (blockId === "start") {
+      const first = getFirstBlock(localSurvey, responseData, currentVariables, selectedLanguage);
+      return {
+        nextBlockId: first.nextBlockId ?? localSurvey.endings[0]?.id,
+        calculatedVariables: first.variables,
+      };
+    }
 
     if (!currentBlock) {
       console.error(
@@ -445,93 +489,22 @@ export function Survey({
       throw new Error("Block not found");
     }
 
-    const localResponseData = { ...responseData, ...data };
-    let calculationResults = { ...currentVariables };
+    const { nextBlockId, variables, requiredElementIds } = getNextBlock(
+      localSurvey,
+      currentBlock,
+      { ...responseData, ...data },
+      currentVariables,
+      selectedLanguage
+    );
 
-    // Process a single logic rule
-    const processLogicRule = (
-      logic: TSurveyBlockLogic,
-      currentJumpTarget: string | undefined,
-      currentRequiredIds: string[]
-    ): { jumpTarget: string | undefined; requiredIds: string[]; updatedCalculations: TResponseVariables } => {
-      const isLogicMet = evaluateLogic(
-        localSurvey,
-        localResponseData,
-        calculationResults,
-        logic.conditions,
-        selectedLanguage
-      );
-
-      if (!isLogicMet) {
-        return {
-          jumpTarget: currentJumpTarget,
-          requiredIds: currentRequiredIds,
-          updatedCalculations: calculationResults,
-        };
+    if (requiredElementIds.length > 0) {
+      if (currentBlock.elements[0]) {
+        questionRequiredByMap.current[currentBlock.elements[0].id] = requiredElementIds;
       }
+      makeQuestionsRequired(requiredElementIds);
+    }
 
-      const { jumpTarget, requiredQuestionIds, calculations } = performActions(
-        localSurvey,
-        logic.actions,
-        localResponseData,
-        calculationResults
-      );
-
-      const newJumpTarget = jumpTarget && !currentJumpTarget ? jumpTarget : currentJumpTarget;
-      const newRequiredIds = [...currentRequiredIds, ...requiredQuestionIds];
-      const updatedCalculations = { ...calculationResults, ...calculations };
-
-      return {
-        jumpTarget: newJumpTarget,
-        requiredIds: newRequiredIds,
-        updatedCalculations,
-      };
-    };
-
-    // Evaluate block-level logic
-    const evaluateBlockLogic = () => {
-      let firstJumpTarget: string | undefined;
-      const allRequiredQuestionIds: string[] = [];
-
-      if (currentBlock.logic && currentBlock.logic.length > 0) {
-        for (const logic of currentBlock.logic) {
-          const result = processLogicRule(logic, firstJumpTarget, allRequiredQuestionIds);
-          firstJumpTarget = result.jumpTarget;
-          allRequiredQuestionIds.length = 0;
-          allRequiredQuestionIds.push(...result.requiredIds);
-          calculationResults = result.updatedCalculations;
-        }
-      }
-
-      // Use logicFallback if no jump target was set
-      if (!firstJumpTarget && currentBlock.logicFallback) {
-        firstJumpTarget = currentBlock.logicFallback;
-      }
-
-      return { firstJumpTarget, allRequiredQuestionIds };
-    };
-
-    const { firstJumpTarget, allRequiredQuestionIds } = evaluateBlockLogic();
-
-    // Handle required questions
-    const handleRequiredQuestions = (requiredIds: string[]) => {
-      if (requiredIds.length > 0) {
-        if (currentBlock.elements[0]) {
-          questionRequiredByMap.current[currentBlock.elements[0].id] = requiredIds;
-        }
-        makeQuestionsRequired(requiredIds);
-      }
-    };
-
-    handleRequiredQuestions(allRequiredQuestionIds);
-
-    // Return the jump target (which is a block ID) or the next block in sequence
-    const nextBlockId = firstJumpTarget || localSurvey.blocks[currentBlockIndex + 1]?.id;
-
-    return {
-      nextBlockId,
-      calculatedVariables: calculationResults,
-    };
+    return { nextBlockId, calculatedVariables: variables };
   };
 
   const getWebSurveyMeta = useCallback(() => {
@@ -637,6 +610,50 @@ export function Survey({
     }
   }, [isResponseSendingFinished, isSurveyFinished, onFinished]);
 
+  // Creating a response needs a spam protection token, updating one does not
+  const ensureRecaptchaToken = async (): Promise<boolean> => {
+    if (!isSpamProtectionEnabled || surveyState?.responseId || !getRecaptchaToken) return true;
+
+    const token = await getRecaptchaToken();
+    if (responseQueue && token) {
+      responseQueue.setResponseRecaptchaToken(token);
+      return true;
+    }
+
+    setShowError(true);
+    setErrorType(TResponseErrorCodesEnum.RecaptchaError);
+    return false;
+  };
+
+  // Stores what has been entered on the current page, so that the resume link brings all of it back
+  const persistCurrentPage = async (): Promise<TPrepareSaveResult> => {
+    if (isPreviewMode || !surveyState || !responseQueue) return { ok: false, reason: "preview" };
+
+    const pageData: TResponseData = {};
+    currentBlock?.elements.forEach((element) => {
+      if (!element.hidden && responseData[element.id] !== undefined) {
+        pageData[element.id] = responseData[element.id];
+      }
+    });
+
+    if (Object.keys(pageData).length > 0) {
+      if (!(await ensureRecaptchaToken())) return { ok: false, reason: "failed" };
+
+      onResponseCreateOrUpdate({
+        data: pageData,
+        ttc: {},
+        finished: false,
+        variables: currentVariables,
+        language: selectedLanguage,
+      });
+    }
+
+    if (!(await responseQueue.flush())) return { ok: false, reason: "failed" };
+    if (!surveyState.responseId) return { ok: false, reason: "empty" };
+
+    return { ok: true, responseId: surveyState.responseId, blockId };
+  };
+
   const onSubmit = async (surveyResponseData: TResponseData, responsettc: TResponseTtc) => {
     // Get the first responded element ID for tracking
     const respondedElementIds = Object.keys(surveyResponseData);
@@ -644,16 +661,9 @@ export function Survey({
 
     setLoadingElement(true);
 
-    if (isSpamProtectionEnabled && !surveyState?.responseId && getRecaptchaToken) {
-      const token = await getRecaptchaToken();
-      if (responseQueue && token) {
-        responseQueue.setResponseRecaptchaToken(token);
-      } else {
-        setShowError(true);
-        setErrorType(TResponseErrorCodesEnum.RecaptchaError);
-        setLoadingElement(false);
-        return;
-      }
+    if (!(await ensureRecaptchaToken())) {
+      setLoadingElement(false);
+      return;
     }
 
     pushVariableState(firstRespondedElementId);
@@ -693,7 +703,7 @@ export function Survey({
       }
     }
     // add current block to history
-    setHistory([...history, blockId]);
+    if (blockId) setHistory([...history, blockId]);
     setLoadingElement(false);
   };
 
@@ -706,7 +716,7 @@ export function Survey({
       setHistory(newHistory);
     } else {
       // otherwise go back to previous block in array
-      prevBlockId = localSurvey.blocks[currentBlockIndex - 1]?.id;
+      prevBlockId = localSurvey.blocks.slice(0, currentBlockIndex).reverse().find(isBlockVisible)?.id;
     }
     popVariableState();
     if (!prevBlockId) throw new Error("Block not found");
@@ -807,6 +817,7 @@ export function Survey({
         }
       } else {
         const block = localSurvey.blocks[blockIdx];
+        const visibleBlocks = localSurvey.blocks.filter(isBlockVisible);
         return (
           Boolean(block) && (
             <BlockConditional
@@ -826,17 +837,20 @@ export function Survey({
               ttc={ttc}
               setTtc={setTtc}
               onFileUpload={onFileUpload}
-              isFirstBlock={block.id === localSurvey.blocks[0]?.id}
+              isFirstBlock={block.id === (visibleBlocks[0] ?? localSurvey.blocks[0])?.id}
               skipPrefilled={skipPrefilled}
-              prefilledResponseData={offset === 0 ? prefillResponseData : undefined}
-              isLastBlock={block.id === localSurvey.blocks[localSurvey.blocks.length - 1].id}
+              prefilledResponseData={
+                offset === 0 && !prefilledBlockIds.current.has(block.id) ? prefillResponseData : undefined
+              }
+              onPrefilled={() => prefilledBlockIds.current.add(block.id)}
+              isLastBlock={block.id === (visibleBlocks.at(-1) ?? localSurvey.blocks.at(-1))?.id}
               languageCode={selectedLanguage}
               autoFocusEnabled={autoFocusEnabled}
               isBackButtonHidden={localSurvey.isBackButtonHidden}
               onOpenExternalURL={onOpenExternalURL}
               dir={dir}
               fullSizeCards={fullSizeCards}
-              onSave={() => setIsSaveModalOpen(true)}
+              onSave={isSaveProgressEnabled ? () => setIsSaveModalOpen(true) : undefined}
             />
           )
         );
@@ -924,18 +938,23 @@ export function Survey({
         getCardContent={getCardContent}
         survey={localSurvey}
         styling={styling}
-        setBlockId={setBlockId}
+        onReset={() => {
+          const startId = localSurvey.welcomeCard.enabled ? "start" : localSurvey.blocks[0]?.id;
+          if (startId) goToBlock(startId);
+        }}
         shouldResetBlockId={shouldResetQuestionId}
         fullSizeCards={fullSizeCards}
         placement={placement}
       />
-      <SaveProgressModal
-        open={isSaveModalOpen}
-        setOpen={setIsSaveModalOpen}
-        surveyId={survey.id}
-        responseId={currentResponseId ?? surveyState?.responseId ?? undefined}
-        saveProgressApiUrl={appUrl ? `${appUrl}/api/v1/client/save-progress` : undefined}
-      />
+      {isSaveProgressEnabled ? (
+        <SaveProgressModal
+          open={isSaveModalOpen}
+          setOpen={setIsSaveModalOpen}
+          surveyId={survey.id}
+          prepareSave={persistCurrentPage}
+          saveProgressApiUrl={`${appUrl ?? ""}/api/v1/client/save-progress`}
+        />
+      ) : null}
     </>
   );
 }

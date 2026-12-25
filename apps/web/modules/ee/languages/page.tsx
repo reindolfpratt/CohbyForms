@@ -35,6 +35,7 @@ export const LanguagesPage = async (props: { params: Promise<{ environmentId: st
           locale={user.locale}
           isReadOnly={isReadOnly}
           isMultiLanguageAllowed={isMultiLanguageAllowed}
+          environmentId={params.environmentId}
         />
       </SettingsCard>
     </PageContentWrapper>

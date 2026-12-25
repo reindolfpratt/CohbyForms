@@ -13,6 +13,7 @@ import {
   ResponseFinishedEmail,
   ResponseFinishedEmailProps,
 } from "../../emails/survey/response-finished-email";
+import { ResumeSurveyEmail } from "../../emails/survey/resume-survey-email";
 import { TEmailTemplateLegalProps } from "../types/email";
 import { TFunction } from "../types/translations";
 
@@ -80,6 +81,17 @@ export async function renderLinkSurveyEmail(
   } & TEmailTemplateLegalProps
 ): Promise<string> {
   return await render(LinkSurveyEmail(props));
+}
+
+export async function renderResumeSurveyEmail(
+  props: {
+    surveyName: string;
+    resumeLink: string;
+    logoUrl?: string;
+    t: TFunction;
+  } & TEmailTemplateLegalProps
+): Promise<string> {
+  return await render(ResumeSurveyEmail(props));
 }
 
 export async function renderEmbedSurveyPreviewEmail(

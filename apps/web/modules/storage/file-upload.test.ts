@@ -5,17 +5,6 @@ import * as fileUploadModule from "./file-upload";
 const mockFetch = vi.fn();
 global.fetch = mockFetch;
 
-const mockAtoB = vi.fn();
-global.atob = mockAtoB;
-
-// Mock FileReader
-const mockFileReader = {
-  readAsDataURL: vi.fn(),
-  result: "data:image/jpeg;base64,test",
-  onload: null as any,
-  onerror: null as any,
-};
-
 // Mock File object
 const createMockFile = (name: string, type: string, size: number) => {
   const file = new File([], name, { type });
@@ -29,9 +18,6 @@ const createMockFile = (name: string, type: string, size: number) => {
 describe("fileUpload", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    // Mock FileReader
-    global.FileReader = vi.fn(() => mockFileReader) as any;
-    global.atob = (base64) => Buffer.from(base64, "base64").toString("binary");
   });
 
   afterEach(() => {
@@ -69,7 +55,7 @@ describe("fileUpload", () => {
     expect(result.url).toBe("");
   });
 
-  test("should handle successful file upload with presigned fields", async () => {
+  test("should send the file itself to the signed URL", async () => {
     const file = createMockFile("test.jpg", "image/jpeg", 1000);
 
     // Mock successful API response
@@ -79,9 +65,7 @@ describe("fileUpload", () => {
         data: {
           signedUrl: "https://s3.example.com/upload",
           fileUrl: "https://s3.example.com/file.jpg",
-          presignedFields: {
-            key: "value",
-          },
+          presignedFields: {},
         },
       }),
     });
@@ -91,17 +75,16 @@ describe("fileUpload", () => {
       ok: true,
     });
 
-    // Simulate FileReader onload
-    setTimeout(() => {
-      mockFileReader.onload();
-    }, 0);
-
     const result = await fileUploadModule.handleFileUpload(file, "test-env");
     expect(result.error).toBeUndefined();
     expect(result.url).toBe("https://s3.example.com/file.jpg");
+    expect(mockFetch).toHaveBeenLastCalledWith(
+      "https://s3.example.com/upload",
+      expect.objectContaining({ method: "PUT" })
+    );
   });
 
-  test("should handle upload error with presigned fields", async () => {
+  test("should handle a connection that breaks off during the upload", async () => {
     const file = createMockFile("test.jpg", "image/jpeg", 1000);
     // Mock successful API response
     mockFetch.mockResolvedValueOnce({
@@ -110,21 +93,13 @@ describe("fileUpload", () => {
         data: {
           signedUrl: "https://s3.example.com/upload",
           fileUrl: "https://s3.example.com/file.jpg",
-          presignedFields: {
-            key: "value",
-          },
+          presignedFields: {},
         },
       }),
     });
 
-    global.atob = vi.fn(() => {
-      throw new Error("Failed to decode base64 string");
-    });
-
-    // Simulate FileReader onload
-    setTimeout(() => {
-      mockFileReader.onload();
-    }, 0);
+    // The connection to the storage breaks off
+    mockFetch.mockRejectedValueOnce(new TypeError("Failed to fetch"));
 
     const result = await fileUploadModule.handleFileUpload(file, "test-env");
     expect(result.error).toBe("Upload failed. Please try again.");
@@ -141,9 +116,7 @@ describe("fileUpload", () => {
         data: {
           signedUrl: "https://s3.example.com/upload",
           fileUrl: "https://s3.example.com/file.jpg",
-          presignedFields: {
-            key: "value",
-          },
+          presignedFields: {},
         },
       }),
     });
@@ -152,11 +125,6 @@ describe("fileUpload", () => {
     mockFetch.mockResolvedValueOnce({
       ok: false,
     });
-
-    // Simulate FileReader onload
-    setTimeout(() => {
-      mockFileReader.onload();
-    }, 0);
 
     const result = await fileUploadModule.handleFileUpload(file, "test-env");
     expect(result.error).toBe("Upload failed. Please try again.");
@@ -175,51 +143,5 @@ describe("fileUpload", () => {
 
     expect(result.error).toBe(fileUploadModule.FileUploadError.UPLOAD_FAILED);
     expect(result.url).toBe("");
-  });
-});
-
-describe("fileUploadModule.toBase64", () => {
-  test("resolves with base64 string when FileReader succeeds", async () => {
-    const dummyFile = new File(["hello"], "hello.txt", { type: "text/plain" });
-
-    // Mock FileReader
-    const mockReadAsDataURL = vi.fn();
-    const mockFileReaderInstance = {
-      readAsDataURL: mockReadAsDataURL,
-      onload: null as ((this: FileReader, ev: ProgressEvent<FileReader>) => any) | null,
-      onerror: null,
-      result: "data:text/plain;base64,aGVsbG8=",
-    };
-
-    globalThis.FileReader = vi.fn(() => mockFileReaderInstance as unknown as FileReader) as any;
-
-    const promise = fileUploadModule.toBase64(dummyFile);
-
-    // Trigger the onload manually
-    mockFileReaderInstance.onload?.call(mockFileReaderInstance as unknown as FileReader, new Error("load"));
-
-    const result = await promise;
-    expect(result).toBe("data:text/plain;base64,aGVsbG8=");
-  });
-
-  test("rejects when FileReader errors", async () => {
-    const dummyFile = new File(["oops"], "oops.txt", { type: "text/plain" });
-
-    const mockReadAsDataURL = vi.fn();
-    const mockFileReaderInstance = {
-      readAsDataURL: mockReadAsDataURL,
-      onload: null,
-      onerror: null as ((this: FileReader, ev: ProgressEvent<FileReader>) => any) | null,
-      result: null,
-    };
-
-    globalThis.FileReader = vi.fn(() => mockFileReaderInstance as unknown as FileReader) as any;
-
-    const promise = fileUploadModule.toBase64(dummyFile);
-
-    // Simulate error
-    mockFileReaderInstance.onerror?.call(mockFileReaderInstance as unknown as FileReader, new Error("error"));
-
-    await expect(promise).rejects.toThrow();
   });
 });

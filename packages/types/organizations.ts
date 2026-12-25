@@ -22,10 +22,10 @@ export const ZOrganizationBilling = z.object({
   plan: ZOrganizationBillingPlan.default("free"),
   period: ZOrganizationBillingPeriod.default("monthly"),
   limits: ZOrganizationBillingPlanLimits.default({
-    projects: 3,
+    projects: 1,
     monthly: {
-      responses: 1500,
-      miu: 2000,
+      responses: 700,
+      miu: 200,
     },
   }),
   periodStart: z.date(),
@@ -43,8 +43,9 @@ export type TOrganizationWhitelabel = z.infer<typeof ZOrganizationWhitelabel>;
 export const ZOrganizationAIConfigProvider = z.object({
   id: z.enum(["openai", "anthropic", "google"]),
   apiKey: z.string(),
-  baseUrl: z.string().url().optional(),
 });
+
+export type TOrganizationAIProviderId = z.infer<typeof ZOrganizationAIConfigProvider>["id"];
 
 export type TOrganizationAIConfigProvider = z.infer<typeof ZOrganizationAIConfigProvider>;
 
@@ -64,7 +65,6 @@ export const ZOrganization = z.object({
   whitelabel: ZOrganizationWhitelabel.optional(),
   billing: ZOrganizationBilling,
   isAIEnabled: z.boolean().optional().default(false),
-  aiConfig: ZOrganizationAIConfig.optional(),
 });
 
 export const ZOrganizationCreateInput = z.object({
@@ -78,8 +78,6 @@ export const ZOrganizationUpdateInput = z.object({
   name: z.string(),
   whitelabel: ZOrganizationWhitelabel.optional(),
   billing: ZOrganizationBilling.optional(),
-  isAIEnabled: z.boolean().optional(),
-  aiConfig: ZOrganizationAIConfig.optional(),
 });
 
 export type TOrganizationUpdateInput = z.infer<typeof ZOrganizationUpdateInput>;

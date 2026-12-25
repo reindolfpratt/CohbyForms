@@ -3,7 +3,11 @@ import { Mocked, afterEach, beforeEach, describe, expect, test, vi } from "vites
 import { prisma } from "@formbricks/database";
 import { PrismaErrorType } from "@formbricks/database/types/error";
 import { DatabaseError, ResourceNotFoundError } from "@formbricks/types/errors";
-import { getOrganizationAIKeys, getOrganizationIdFromEnvironmentId } from "./organization";
+import {
+  getIsAIBuilderAvailable,
+  getOrganizationAIKeys,
+  getOrganizationIdFromEnvironmentId,
+} from "./organization";
 
 // Mock prisma
 vi.mock("@formbricks/database", () => ({
@@ -82,11 +86,11 @@ describe("getOrganizationAIKeys", () => {
   });
 
   const mockOrgId = "org_test789";
-  const mockOrganizationData: Pick<Organization, "isAIEnabled" | "billing"> = {
+  const mockOrganizationData: Pick<Organization, "isAIEnabled" | "billing" | "aiConfig"> = {
     isAIEnabled: true,
     aiConfig: { providers: [] },
     billing: {
-      plan: "free",
+      plan: "startup",
       stripeCustomerId: null,
       period: "monthly",
       periodStart: new Date(),
@@ -111,10 +115,37 @@ describe("getOrganizationAIKeys", () => {
       },
       select: {
         isAIEnabled: true,
-        aiConfig: { providers: [] },
+        aiConfig: true,
         billing: true,
       },
     });
+  });
+
+  test("should turn AI off on the free plan", async () => {
+    mockPrismaOrganization.findUnique.mockResolvedValueOnce({
+      ...mockOrganizationData,
+      billing: { ...mockOrganizationData.billing, plan: "free" },
+    } as Organization);
+
+    expect((await getOrganizationAIKeys(mockOrgId))?.isAIEnabled).toBe(false);
+  });
+
+  test("should offer the AI builder only when it is switched on and a key is saved", async () => {
+    const providers = [{ provider: "openai", apiKey: "encrypted" }];
+    const cases = [
+      { isAIEnabled: true, aiConfig: { providers }, expected: true },
+      { isAIEnabled: true, aiConfig: { providers: [] }, expected: false },
+      { isAIEnabled: true, aiConfig: {}, expected: false },
+      { isAIEnabled: false, aiConfig: { providers }, expected: false },
+    ];
+
+    for (const { expected, ...organization } of cases) {
+      mockPrismaOrganization.findUnique.mockResolvedValueOnce({
+        ...mockOrganizationData,
+        ...organization,
+      } as unknown as Organization);
+      expect(await getIsAIBuilderAvailable(mockOrgId)).toBe(expected);
+    }
   });
 
   test("should return null if organization not found", async () => {

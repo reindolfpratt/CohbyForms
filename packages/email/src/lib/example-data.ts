@@ -39,6 +39,11 @@ export const exampleData = {
       "https://cohbyforms.vercel.app/s/example-survey-id?verify=example-token&suId=example-single-use-id",
   },
 
+  resumeSurveyEmail: {
+    surveyName: "Customer Satisfaction Survey",
+    resumeLink: "https://cohbyforms.vercel.app/s/example-survey-id?resume=example-token",
+  },
+
   embedSurveyPreviewEmail: {
     html: '<div style="padding: 20px; background-color: #f3f4f6; border-radius: 8px;"><h3 style="margin-top: 0;">Example Survey Embed</h3><p>This is a preview of how your survey will look when embedded in an email.</p></div>',
     environmentId: "clxyz123456789",

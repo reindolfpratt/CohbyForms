@@ -75,5 +75,24 @@
     "value_must_equal": "Wert muss {value} entsprechen",
     "value_must_not_contain": "Wert darf {value} nicht enthalten",
     "value_must_not_equal": "Wert darf nicht {value} entsprechen"
+  },
+  "save_progress": {
+    "cancel": "Abbrechen",
+    "close": "Schließen",
+    "copied": "Kopiert!",
+    "copy": "Kopieren",
+    "copy_link_to_resume": "Kopiere diesen Link, um später fortzufahren:",
+    "email_address": "E-Mail-Adresse",
+    "enter_email_to_resume": "Gib deine E-Mail-Adresse ein, um einen Link zum späteren Fortfahren zu erhalten.",
+    "error_occurred": "Etwas ist schiefgelaufen. Bitte versuche es erneut.",
+    "link_sent": "Link gesendet! Prüfe deinen Posteingang.",
+    "no_progress_to_save": "Es gibt noch nichts zu speichern. Bitte beantworte mindestens eine Frage.",
+    "not_available_in_preview": "Speichern ist in der Vorschau nicht verfügbar.",
+    "progress_saved": "Dein Fortschritt wurde gespeichert!",
+    "save_and_continue": "Speichern & später fortfahren",
+    "save_and_continue_later": "Speichern & später fortfahren",
+    "send_link": "Link senden",
+    "sending": "Wird gesendet...",
+    "too_many_attempts": "Zu viele Versuche. Bitte versuche es später erneut."
   }
 }

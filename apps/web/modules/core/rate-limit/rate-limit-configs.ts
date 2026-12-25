@@ -28,6 +28,17 @@ export const rateLimitConfigs = {
       allowedPerInterval: 10,
       namespace: "action:send-link-survey-email",
     }, // 10 per hour
+    saveSurveyProgress: {
+      interval: 3600,
+      allowedPerInterval: 10,
+      namespace: "action:save-survey-progress",
+    }, // 10 per hour per IP address
+    saveSurveyProgressPerResponse: {
+      interval: 3600,
+      allowedPerInterval: 5,
+      namespace: "action:save-survey-progress-response",
+    }, // 5 per hour per response
+    generateSurvey: { interval: 3600, allowedPerInterval: 30, namespace: "action:generate-survey" }, // 30 per hour per organization
   },
 
   storage: {

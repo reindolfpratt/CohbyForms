@@ -149,41 +149,6 @@ describe("Metadata Utils", () => {
       });
     });
 
-    test("adds Formbricks to title when IS_FORMBRICKS_CLOUD is true", async () => {
-      // Temporarily modify the mocked module
-      vi.doMock("@/lib/constants", () => ({
-        IS_FORMBRICKS_CLOUD: true,
-        WEBAPP_URL: "https://test.formbricks.com",
-      }));
-
-      // Re-import the function to use the updated mock
-      const { getBasicSurveyMetadata: getBasicSurveyMetadataWithCloudMock } = await import(
-        "./metadata-utils"
-      );
-
-      const mockSurvey = {
-        id: mockSurveyId,
-        environmentId: mockEnvironmentId,
-        name: "Test Survey",
-        metadata: {},
-        welcomeCard: {
-          enabled: false,
-        } as TSurveyWelcomeCard,
-      } as TSurvey;
-
-      vi.mocked(getSurvey).mockResolvedValue(mockSurvey);
-
-      const result = await getBasicSurveyMetadataWithCloudMock(mockSurveyId);
-
-      expect(result.title).toBe("Test Survey | Formbricks");
-
-      // Reset the mock
-      vi.doMock("@/lib/constants", () => ({
-        IS_FORMBRICKS_CLOUD: false,
-        WEBAPP_URL: "https://test.formbricks.com",
-      }));
-    });
-
     test("handles welcome card headline with HTML content", async () => {
       const { getTextContent } = await import("@formbricks/types/surveys/validation");
 

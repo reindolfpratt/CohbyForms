@@ -1,7 +1,7 @@
 "use client";
 
 import { CheckIcon } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { TOrganization, TOrganizationBillingPeriod } from "@formbricks/types/organizations";
 import { cn } from "@/lib/cn";
@@ -33,106 +33,43 @@ export const PricingCard = ({
 }: PricingCardProps) => {
   const { t } = useTranslation();
   const [loading, setLoading] = useState(false);
-  const [contactModalOpen, setContactModalOpen] = useState(false);
+  const [isSwitchModalOpen, setIsSwitchModalOpen] = useState(false);
 
   const displayPrice = (() => {
     return planPeriod === "monthly" ? plan.price.monthly : plan.price.yearly;
   })();
 
-  const isCurrentPlan = useMemo(() => {
-    if (organization.billing.plan === projectFeatureKeys.FREE && plan.id === projectFeatureKeys.FREE) {
-      return true;
+  const { plan: currentPlan, period: currentPeriod, stripeCustomerId } = organization.billing;
+  const isFreeCard = plan.id === projectFeatureKeys.FREE;
+  const isPayingCustomer = currentPlan !== projectFeatureKeys.FREE && Boolean(stripeCustomerId);
+
+  // Without a subscription (free plan, or a plan granted by us) there is no billing period to compare
+  const isCurrentPlan =
+    currentPlan === plan.id && (isFreeCard || !isPayingCustomer || currentPeriod === planPeriod);
+
+  const upgrade = async () => {
+    setLoading(true);
+    try {
+      await onUpgrade();
+    } finally {
+      setLoading(false);
+      setIsSwitchModalOpen(false);
     }
+  };
 
-    if (
-      organization.billing.plan === projectFeatureKeys.ENTERPRISE &&
-      plan.id === projectFeatureKeys.ENTERPRISE
-    ) {
-      return true;
-    }
-
-    return organization.billing.plan === plan.id && organization.billing.period === planPeriod;
-  }, [
-    organization.billing.period,
-    organization.billing.plan,
-    plan.id,
-    planPeriod,
-    projectFeatureKeys.ENTERPRISE,
-    projectFeatureKeys.FREE,
-  ]);
-
-  // Pick the correct Stripe checkout URL based on the selected billing period
-  const resolvedHref = planPeriod === "yearly" && plan.hrefYearly ? plan.hrefYearly : plan.href;
-
-  const CTAButton = useMemo(() => {
-    if (isCurrentPlan) {
-      return null;
-    }
-
-    // Check if the user is switching period on their current plan
-    const isSwitchingPeriodOnCurrentPlan = organization.billing.plan === plan.id;
-
-    if (plan.id === projectFeatureKeys.ENTERPRISE || plan.id === projectFeatureKeys.STARTUP) {
-      // If we have a direct Stripe link, always use it
-      if (resolvedHref) {
-        return (
-          <Button
-            loading={loading}
-            variant="default"
-            onClick={async () => {
-              window.open(resolvedHref, "_blank", "noopener,noreferrer");
-            }}
-            className="flex justify-center">
-            {isSwitchingPeriodOnCurrentPlan
-              ? t("environments.settings.billing.switch_plan")
-              : (plan.CTA ?? t("common.start_free_trial"))}
-          </Button>
-        );
-      }
-
-      // If no Stripe link, fall back to the onUpgrade action (only for plan upgrades, not period switches usually)
-      if (!isSwitchingPeriodOnCurrentPlan) {
-        return (
-          <Button
-            loading={loading}
-            variant="default"
-            onClick={async () => {
-              setLoading(true);
-              await onUpgrade();
-              setLoading(false);
-            }}
-            className="flex justify-center">
-            {plan.CTA ?? t("common.start_free_trial")}
-          </Button>
-        );
-      }
-
-      // If switching period but no Stripe link, show the contact modal
-      return (
-        <Button
-          loading={loading}
-          onClick={() => {
-            setContactModalOpen(true);
-          }}
-          className="flex justify-center">
-          {t("environments.settings.billing.switch_plan")}
-        </Button>
-      );
-    }
-
-    return null;
-  }, [
-    isCurrentPlan,
-    organization.billing.plan,
-    plan.id,
-    plan.CTA,
-    projectFeatureKeys.ENTERPRISE,
-    projectFeatureKeys.STARTUP,
-    resolvedHref,
-    loading,
-    t,
-    onUpgrade,
-  ]);
+  const ctaButton =
+    isCurrentPlan || isFreeCard ? null : (
+      <Button
+        loading={loading}
+        variant="default"
+        // Checkout asks a new customer to confirm. An existing one is charged right away, so ask here.
+        onClick={() => (isPayingCustomer ? setIsSwitchModalOpen(true) : upgrade())}
+        className="flex justify-center">
+        {isPayingCustomer
+          ? t("environments.settings.billing.switch_plan")
+          : (plan.CTA ?? t("common.start_free_trial"))}
+      </Button>
+    );
 
   return (
     <div
@@ -187,10 +124,10 @@ export const PricingCard = ({
                 ? "[&_button:hover]:bg-white [&_button]:bg-[#f3f5fa] [&_button]:text-[#141414]"
                 : ""
             }>
-            {CTAButton}
+            {ctaButton}
           </div>
 
-          {plan.id !== projectFeatureKeys.FREE && isCurrentPlan && (
+          {!isFreeCard && isCurrentPlan && isPayingCustomer && (
             <Button
               loading={loading}
               onClick={async () => {
@@ -225,13 +162,14 @@ export const PricingCard = ({
       </div>
 
       <ConfirmationModal
-        title="Please reach out to us"
-        open={contactModalOpen}
-        setOpen={setContactModalOpen}
-        onConfirm={() => setContactModalOpen(false)}
-        buttonText="Close"
+        title={t("environments.settings.billing.switch_plan_confirmation_title")}
+        open={isSwitchModalOpen}
+        setOpen={setIsSwitchModalOpen}
+        onConfirm={upgrade}
+        buttonText={t("environments.settings.billing.switch_plan")}
         buttonVariant="default"
-        body="To switch your billing rhythm, please reach out to support@cohbyform.com"
+        buttonLoading={loading}
+        body={t("environments.settings.billing.switch_plan_confirmation_body")}
       />
     </div>
   );

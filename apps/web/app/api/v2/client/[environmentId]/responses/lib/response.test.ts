@@ -21,6 +21,8 @@ vi.mock("@/lib/constants", () => ({
     return mockIsFormbricksCloud;
   },
   IS_PRODUCTION: false,
+  BILLING_LIMITS: { FREE: {}, STARTUP: {}, ENTERPRISE: {} },
+  PROJECT_FEATURE_KEYS: { FREE: "free", STARTUP: "startup", ENTERPRISE: "enterprise" },
   FB_LOGO_URL: "https://example.com/mock-logo.png",
   ENCRYPTION_KEY: "mock-encryption-key",
   ENTERPRISE_LICENSE_KEY: "mock-enterprise-license-key",

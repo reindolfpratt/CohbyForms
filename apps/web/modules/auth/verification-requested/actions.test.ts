@@ -25,6 +25,10 @@ vi.mock("@/modules/auth/lib/user", () => ({
   getUserByEmail: vi.fn(),
 }));
 
+vi.mock("@/lingodotdev/server", () => ({
+  getTranslate: vi.fn(async () => (key: string) => key),
+}));
+
 vi.mock("@/modules/email", () => ({
   sendVerificationEmail: vi.fn(),
 }));
@@ -67,6 +71,7 @@ describe("resendVerificationEmailAction", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(sendVerificationEmail).mockResolvedValue(true);
   });
 
   afterEach(() => {

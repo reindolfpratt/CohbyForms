@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { responses } from "@/app/lib/api/response";
 import { TSessionAuthentication, withV1ApiWrapper } from "@/app/lib/api/with-api-logging";
+import { getIsEnvironmentOnPaidPlan } from "@/lib/billing/plans";
 import {
   NOTION_AUTH_URL,
   NOTION_OAUTH_CLIENT_ID,
@@ -30,6 +31,11 @@ export const GET = withV1ApiWrapper({
     if (!canUserAccessEnvironment) {
       return {
         response: responses.unauthorizedResponse(),
+      };
+    }
+    if (!(await getIsEnvironmentOnPaidPlan(environmentId))) {
+      return {
+        response: responses.forbiddenResponse("Integrations are not part of the free plan"),
       };
     }
 

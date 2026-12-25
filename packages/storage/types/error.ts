@@ -25,6 +25,7 @@ export enum StorageErrorCode {
   S3ClientError = "s3_client_error",
   FileNotFoundError = "file_not_found_error",
   InvalidInput = "invalid_input",
+  FileTooLargeError = "file_too_large_error",
 }
 
 export interface StorageError {

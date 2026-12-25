@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { ZId } from "@formbricks/types/common";
+import { assertPaidPlan } from "@/lib/billing/plans";
 import { authenticatedActionClient } from "@/lib/utils/action-client";
 import { checkAuthorizationUpdated } from "@/lib/utils/action-client/action-client-middleware";
 import { AuthenticatedActionClientCtx } from "@/lib/utils/action-client/types/context";
@@ -65,6 +66,8 @@ export const createApiKeyAction = authenticatedActionClient.schema(ZCreateApiKey
           },
         ],
       });
+
+      await assertPaidPlan(parsedInput.organizationId, "API keys are not part of the free plan");
 
       ctx.auditLoggingCtx.organizationId = parsedInput.organizationId;
 

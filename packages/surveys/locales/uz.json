@@ -75,5 +75,24 @@
     "value_must_equal": "Qiymat {value} ga teng bo‘lishi kerak",
     "value_must_not_contain": "Qiymatda {value} bo‘lmasligi kerak",
     "value_must_not_equal": "Qiymat {value} ga teng bo‘lmasligi kerak"
+  },
+  "save_progress": {
+    "cancel": "Bekor qilish",
+    "close": "Yopish",
+    "copied": "Nusxalandi!",
+    "copy": "Nusxalash",
+    "copy_link_to_resume": "Keyinroq davom ettirish uchun ushbu havolani nusxalang:",
+    "email_address": "Elektron pochta manzili",
+    "enter_email_to_resume": "Keyinroq davom ettirish havolasini olish uchun elektron pochtangizni kiriting.",
+    "error_occurred": "Nimadir xato ketdi. Qayta urinib koʻring.",
+    "link_sent": "Havola yuborildi! Pochtangizni tekshiring.",
+    "no_progress_to_save": "Hali saqlash uchun hech narsa yoʻq. Kamida bitta savolga javob bering.",
+    "not_available_in_preview": "Oldindan koʻrishda saqlash mavjud emas.",
+    "progress_saved": "Javoblaringiz saqlandi!",
+    "save_and_continue": "Saqlash va keyinroq davom etish",
+    "save_and_continue_later": "Saqlash va keyinroq davom etish",
+    "send_link": "Havolani yuborish",
+    "sending": "Yuborilmoqda...",
+    "too_many_attempts": "Urinishlar juda koʻp. Keyinroq qayta urinib koʻring."
   }
 }

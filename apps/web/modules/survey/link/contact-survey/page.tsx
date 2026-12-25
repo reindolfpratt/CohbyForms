@@ -151,7 +151,7 @@ export const ContactSurveyPage = async (props: ContactSurveyPageProps) => {
     contactId,
     isPreview,
     singleUseId,
-    singleUseResponse,
+    existingResponse: singleUseResponse,
     environmentContext,
     locale,
     isMultiLanguageAllowed,
